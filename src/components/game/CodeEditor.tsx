@@ -2,11 +2,17 @@
 
 // ============================================================
 // CODE EDITOR
-// Textarea-based editor with synced line numbers.
-// Single scroll region — no double scrollbar.
+// Architecture:
+//   - One scroll container (overflow: auto, both axes)
+//   - Line numbers column is position:sticky left:0 so it
+//     never scrolls horizontally but scrolls vertically with text
+//   - Textarea has overflow:hidden and expands to content size
+//     so the parent container drives all scrolling
+//   - Vertical scroll sync: textarea and line numbers are in the
+//     same scroll container so they move together automatically
 // ============================================================
 
-import { useRef, useCallback, useEffect } from "react";
+import { useRef, useCallback } from "react";
 
 interface Props {
   value: string;
@@ -15,151 +21,198 @@ interface Props {
   unlockedFunctions: string[];
 }
 
-export function CodeEditor({ value, onChange, disabled, unlockedFunctions }: Props) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const lineNumbersRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+const LINE_HEIGHT = 21;   // px — matches font-size 13px with tight leading
+const PAD_TOP     = 12;   // px vertical padding inside editor
+const PAD_SIDE    = 14;   // px horizontal padding inside textarea
+const GUTTER_W    = 44;   // px width of line number column
+const FONT        = '"Geist Mono", "Fira Mono", "Cascadia Code", Consolas, monospace';
+const FONT_SIZE   = 13;   // px
 
-  // Keep line numbers in sync with the scroll container
-  const syncScroll = useCallback(() => {
-    if (scrollContainerRef.current && lineNumbersRef.current) {
-      lineNumbersRef.current.scrollTop = scrollContainerRef.current.scrollTop;
+export function CodeEditor({ value, onChange, disabled, unlockedFunctions }: Props) {
+  const textareaRef  = useRef<HTMLTextAreaElement>(null);
+  const gutterRef    = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const lines     = value.split("\n");
+  const lineCount = lines.length;
+
+  // Sync gutter scroll to match the container's scrollTop
+  const onScroll = useCallback(() => {
+    if (gutterRef.current && containerRef.current) {
+      gutterRef.current.scrollTop = containerRef.current.scrollTop;
     }
   }, []);
 
-  // Tab → 4 spaces, also handle Shift+Tab to dedent
+  // Tab / Shift+Tab / Enter smart indent
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+
     if (e.key === "Tab") {
       e.preventDefault();
-      const ta = textareaRef.current;
-      if (!ta) return;
-      const start = ta.selectionStart;
-      const end = ta.selectionEnd;
-
+      const { selectionStart: s, selectionEnd: end } = ta;
       if (!e.shiftKey) {
-        // Indent: insert 4 spaces at cursor
-        const newVal = value.slice(0, start) + "    " + value.slice(end);
-        onChange(newVal);
-        requestAnimationFrame(() => {
-          ta.selectionStart = ta.selectionEnd = start + 4;
-        });
+        const next = value.slice(0, s) + "    " + value.slice(end);
+        onChange(next);
+        requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = s + 4; });
       } else {
-        // Dedent: remove up to 4 leading spaces from current line
-        const lineStart = value.lastIndexOf("\n", start - 1) + 1;
-        const lineContent = value.slice(lineStart);
-        const spaces = lineContent.match(/^ {1,4}/)?.[0]?.length ?? 0;
-        if (spaces > 0) {
-          const newVal = value.slice(0, lineStart) + value.slice(lineStart + spaces);
-          onChange(newVal);
-          requestAnimationFrame(() => {
-            ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - spaces);
-          });
+        const lineStart = value.lastIndexOf("\n", s - 1) + 1;
+        const spaces = value.slice(lineStart).match(/^ {1,4}/)?.[0]?.length ?? 0;
+        if (spaces) {
+          onChange(value.slice(0, lineStart) + value.slice(lineStart + spaces));
+          requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = Math.max(lineStart, s - spaces); });
         }
       }
+      return;
     }
 
-    // Enter → auto-indent to match current line's indentation
     if (e.key === "Enter") {
       e.preventDefault();
-      const ta = textareaRef.current;
-      if (!ta) return;
-      const start = ta.selectionStart;
-      const lineStart = value.lastIndexOf("\n", start - 1) + 1;
-      const currentLine = value.slice(lineStart, start);
-      const indent = currentLine.match(/^(\s*)/)?.[1] ?? "";
-      // Add extra indent after lines ending with ':'
-      const extraIndent = currentLine.trimEnd().endsWith(":") ? "    " : "";
-      const insertion = "\n" + indent + extraIndent;
-      const newVal = value.slice(0, start) + insertion + value.slice(ta.selectionEnd);
-      onChange(newVal);
-      requestAnimationFrame(() => {
-        ta.selectionStart = ta.selectionEnd = start + insertion.length;
-      });
+      const { selectionStart: s, selectionEnd: end } = ta;
+      const lineStart  = value.lastIndexOf("\n", s - 1) + 1;
+      const currentLine = value.slice(lineStart, s);
+      const indent     = currentLine.match(/^(\s*)/)?.[1] ?? "";
+      const extra      = currentLine.trimEnd().endsWith(":") ? "    " : "";
+      const ins        = "\n" + indent + extra;
+      onChange(value.slice(0, s) + ins + value.slice(end));
+      requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = s + ins.length; });
     }
   }, [value, onChange]);
 
-  const lineCount = value.split("\n").length;
+  // Content height in px so the scroll container knows how tall to be
+  const contentH = lineCount * LINE_HEIGHT + PAD_TOP * 2;
 
-  // The textarea and line numbers must use the same line-height.
-  // We use 24px (leading-6) throughout.
-  const LINE_HEIGHT = 24;
-  const PADDING_TOP = 16; // py-4 = 16px top
+  // Longest line character count — drives min-width so horizontal scroll works
+  const longestLine = Math.max(...lines.map(l => l.length));
+  // Approximate: each char ~0.6× font-size wide in a monospace font
+  const contentW = Math.max(400, longestLine * FONT_SIZE * 0.62 + PAD_SIDE * 2 + GUTTER_W);
 
   return (
-    <div className="flex flex-col h-full bg-neutral-950 rounded-lg overflow-hidden border border-neutral-800">
-      {/* Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2 bg-neutral-900 border-b border-neutral-800 shrink-0">
-        <span className="text-xs font-mono text-neutral-400 uppercase tracking-widest">Script Editor</span>
-        <div className="flex flex-wrap gap-1 justify-end">
-          {unlockedFunctions.slice(0, 5).map(fn => (
-            <span key={fn} className="text-[9px] font-mono text-cyan-700 bg-cyan-950/30 px-1.5 py-0.5 rounded">
+    <div className="flex flex-col h-full bg-neutral-950 border border-neutral-800 rounded-lg overflow-hidden">
+
+      {/* ── Toolbar ──────────────────────────────────────────── */}
+      <div className="shrink-0 flex items-center gap-2 px-3 py-2 bg-neutral-900 border-b border-neutral-800">
+        <span className="text-[11px] font-mono text-neutral-500 uppercase tracking-widest shrink-0">
+          Script Editor
+        </span>
+        <div className="flex-1 flex flex-wrap gap-1 justify-end overflow-hidden">
+          {unlockedFunctions.slice(0, 6).map(fn => (
+            <span key={fn} className="text-[9px] font-mono text-cyan-700 bg-cyan-950/40 px-1.5 py-0.5 rounded shrink-0">
               {fn}()
             </span>
           ))}
-          {unlockedFunctions.length > 5 && (
-            <span className="text-[9px] font-mono text-neutral-600">+{unlockedFunctions.length - 5} more</span>
+          {unlockedFunctions.length > 6 && (
+            <span className="text-[9px] font-mono text-neutral-600 shrink-0">
+              +{unlockedFunctions.length - 6}
+            </span>
           )}
         </div>
       </div>
 
-      {/* Editor body — single scroll container */}
+      {/* ── Editor body ──────────────────────────────────────── */}
+      {/*
+        One scroll container handles both axes.
+        Inside: gutter (sticky-left) + textarea side by side.
+      */}
       <div
-        ref={scrollContainerRef}
-        onScroll={syncScroll}
-        className="flex-1 overflow-auto flex"
-        style={{ fontFamily: "var(--font-geist-mono), monospace", fontSize: "13px", lineHeight: `${LINE_HEIGHT}px` }}
+        ref={containerRef}
+        onScroll={onScroll}
+        className="flex-1 overflow-auto relative"
+        style={{ cursor: "text" }}
+        onClick={() => textareaRef.current?.focus()}
       >
-        {/* Line numbers — overflow hidden, scrolled by JS */}
-        <div
-          ref={lineNumbersRef}
-          className="select-none shrink-0 bg-neutral-900 border-r border-neutral-800 text-neutral-600 text-right overflow-hidden pointer-events-none"
-          style={{ width: "3rem", paddingTop: PADDING_TOP, paddingBottom: 16 }}
-          aria-hidden="true"
-        >
-          {Array.from({ length: lineCount }, (_, i) => (
-            <div key={i} style={{ height: LINE_HEIGHT, paddingRight: 12 }}>
-              {i + 1}
-            </div>
-          ))}
-        </div>
+        {/*
+          Inner wrapper is exactly as wide and tall as the content.
+          This is what sets the scroll range.
+        */}
+        <div style={{ minWidth: contentW, minHeight: contentH, position: "relative" }}>
 
-        {/* Textarea — grows to fill available width, height matches content */}
-        <textarea
-          ref={textareaRef}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          disabled={disabled}
-          spellCheck={false}
-          autoCorrect="off"
-          autoCapitalize="off"
-          className={`flex-1 min-w-0 bg-neutral-950 text-neutral-200 outline-none resize-none caret-orange-400 ${
-            disabled ? "opacity-50 cursor-not-allowed" : ""
-          }`}
-          style={{
-            padding: `${PADDING_TOP}px 16px 16px 16px`,
-            lineHeight: `${LINE_HEIGHT}px`,
-            // Height is driven by content so the scroll container scrolls, not the textarea
-            minHeight: `${lineCount * LINE_HEIGHT + PADDING_TOP + 16}px`,
-            tabSize: 4,
-            whiteSpace: "pre",
-            overflowWrap: "normal",
-            overflow: "hidden", // textarea itself never scrolls — parent does
-          }}
-          placeholder="# Write your launch script here..."
-        />
+          {/* Gutter — sticky to the left edge */}
+          <div
+            ref={gutterRef}
+            aria-hidden="true"
+            style={{
+              position:   "sticky",
+              left:       0,
+              top:        0,
+              width:      GUTTER_W,
+              minHeight:  contentH,
+              background: "#171717",    // neutral-900
+              borderRight:"1px solid #262626", // neutral-800
+              zIndex:     10,
+              float:      "left",       // stays left of textarea
+              userSelect: "none",
+              pointerEvents: "none",
+              fontFamily: FONT,
+              fontSize:   FONT_SIZE,
+              lineHeight: `${LINE_HEIGHT}px`,
+              paddingTop: PAD_TOP,
+            }}
+          >
+            {lines.map((_, i) => (
+              <div
+                key={i}
+                style={{
+                  height:      LINE_HEIGHT,
+                  lineHeight:  `${LINE_HEIGHT}px`,
+                  paddingRight: 8,
+                  textAlign:   "right",
+                  color:       "#525252",  // neutral-600
+                }}
+              >
+                {i + 1}
+              </div>
+            ))}
+          </div>
+
+          {/* Textarea — sits to the right of the gutter */}
+          <textarea
+            ref={textareaRef}
+            value={value}
+            onChange={e => onChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            disabled={disabled}
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            style={{
+              display:    "block",
+              marginLeft: GUTTER_W,
+              width:      `calc(100% - ${GUTTER_W}px)`,
+              minWidth:   contentW - GUTTER_W,
+              minHeight:  contentH,
+              padding:    `${PAD_TOP}px ${PAD_SIDE}px`,
+              fontFamily: FONT,
+              fontSize:   FONT_SIZE,
+              lineHeight: `${LINE_HEIGHT}px`,
+              background: "transparent",
+              color:      "#e5e5e5",       // neutral-200
+              caretColor: "#fb923c",       // orange-400
+              outline:    "none",
+              resize:     "none",
+              border:     "none",
+              whiteSpace: "pre",
+              overflowWrap: "normal",
+              overflow:   "hidden",         // container scrolls, not textarea
+              tabSize:    4,
+              opacity:    disabled ? 0.5 : 1,
+              cursor:     disabled ? "not-allowed" : "text",
+            }}
+            placeholder="# Write your launch script here..."
+          />
+        </div>
       </div>
 
-      {/* Available functions footer */}
-      <div className="shrink-0 border-t border-neutral-800 bg-neutral-900/50 px-3 py-2 overflow-hidden">
-        <div className="text-[10px] text-neutral-600 font-mono whitespace-nowrap overflow-hidden text-ellipsis">
+      {/* ── Functions footer ──────────────────────────────────── */}
+      <div className="shrink-0 border-t border-neutral-800 bg-neutral-900/60 px-3 py-1.5">
+        <p className="text-[10px] font-mono text-neutral-600 whitespace-nowrap overflow-hidden text-ellipsis">
           <span className="text-neutral-500">Available: </span>
           {[
-            "print(msg)", "str(x)", "int(x)", "len(x)", "range(n)",
-            "abs(x)", "min(a,b)", "max(a,b)", "round(x)",
+            "print()", "str()", "int()", "float()", "len()", "range()",
+            "abs()", "min()", "max()", "round()",
             ...unlockedFunctions.map(f => f + "()"),
           ].join("  ·  ")}
-        </div>
+        </p>
       </div>
     </div>
   );
