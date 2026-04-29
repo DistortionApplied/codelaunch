@@ -2,7 +2,8 @@
 
 // ============================================================
 // CODE EDITOR
-// Textarea-based code editor with line numbers and syntax hints
+// Textarea-based editor with synced line numbers.
+// Single scroll region — no double scrollbar.
 // ============================================================
 
 import { useRef, useCallback, useEffect } from "react";
@@ -17,15 +18,16 @@ interface Props {
 export function CodeEditor({ value, onChange, disabled, unlockedFunctions }: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Sync line numbers scroll with textarea
+  // Keep line numbers in sync with the scroll container
   const syncScroll = useCallback(() => {
-    if (textareaRef.current && lineNumbersRef.current) {
-      lineNumbersRef.current.scrollTop = textareaRef.current.scrollTop;
+    if (scrollContainerRef.current && lineNumbersRef.current) {
+      lineNumbersRef.current.scrollTop = scrollContainerRef.current.scrollTop;
     }
   }, []);
 
-  // Handle Tab key → insert 4 spaces
+  // Tab → 4 spaces, also handle Shift+Tab to dedent
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Tab") {
       e.preventDefault();
@@ -33,86 +35,130 @@ export function CodeEditor({ value, onChange, disabled, unlockedFunctions }: Pro
       if (!ta) return;
       const start = ta.selectionStart;
       const end = ta.selectionEnd;
-      const newVal = value.slice(0, start) + "    " + value.slice(end);
+
+      if (!e.shiftKey) {
+        // Indent: insert 4 spaces at cursor
+        const newVal = value.slice(0, start) + "    " + value.slice(end);
+        onChange(newVal);
+        requestAnimationFrame(() => {
+          ta.selectionStart = ta.selectionEnd = start + 4;
+        });
+      } else {
+        // Dedent: remove up to 4 leading spaces from current line
+        const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+        const lineContent = value.slice(lineStart);
+        const spaces = lineContent.match(/^ {1,4}/)?.[0]?.length ?? 0;
+        if (spaces > 0) {
+          const newVal = value.slice(0, lineStart) + value.slice(lineStart + spaces);
+          onChange(newVal);
+          requestAnimationFrame(() => {
+            ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - spaces);
+          });
+        }
+      }
+    }
+
+    // Enter → auto-indent to match current line's indentation
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const ta = textareaRef.current;
+      if (!ta) return;
+      const start = ta.selectionStart;
+      const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+      const currentLine = value.slice(lineStart, start);
+      const indent = currentLine.match(/^(\s*)/)?.[1] ?? "";
+      // Add extra indent after lines ending with ':'
+      const extraIndent = currentLine.trimEnd().endsWith(":") ? "    " : "";
+      const insertion = "\n" + indent + extraIndent;
+      const newVal = value.slice(0, start) + insertion + value.slice(ta.selectionEnd);
       onChange(newVal);
       requestAnimationFrame(() => {
-        ta.selectionStart = ta.selectionEnd = start + 4;
+        ta.selectionStart = ta.selectionEnd = start + insertion.length;
       });
     }
   }, [value, onChange]);
 
-  const lines = value.split("\n");
-  const lineCount = lines.length;
+  const lineCount = value.split("\n").length;
 
-  // Auto-resize to content
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = textareaRef.current.scrollHeight + "px";
-    }
-  }, [value]);
+  // The textarea and line numbers must use the same line-height.
+  // We use 24px (leading-6) throughout.
+  const LINE_HEIGHT = 24;
+  const PADDING_TOP = 16; // py-4 = 16px top
 
   return (
     <div className="flex flex-col h-full bg-neutral-950 rounded-lg overflow-hidden border border-neutral-800">
       {/* Toolbar */}
-      <div className="px-4 py-2 bg-neutral-900 border-b border-neutral-800 flex items-center justify-between">
+      <div className="flex items-center justify-between px-4 py-2 bg-neutral-900 border-b border-neutral-800 shrink-0">
         <span className="text-xs font-mono text-neutral-400 uppercase tracking-widest">Script Editor</span>
-        <div className="flex gap-1">
-          {unlockedFunctions.slice(0, 6).map(fn => (
+        <div className="flex flex-wrap gap-1 justify-end">
+          {unlockedFunctions.slice(0, 5).map(fn => (
             <span key={fn} className="text-[9px] font-mono text-cyan-700 bg-cyan-950/30 px-1.5 py-0.5 rounded">
               {fn}()
             </span>
           ))}
-          {unlockedFunctions.length > 6 && (
-            <span className="text-[9px] font-mono text-neutral-600">+{unlockedFunctions.length - 6} more</span>
+          {unlockedFunctions.length > 5 && (
+            <span className="text-[9px] font-mono text-neutral-600">+{unlockedFunctions.length - 5} more</span>
           )}
         </div>
       </div>
 
-      {/* Editor body */}
-      <div className="flex-1 overflow-auto flex font-mono text-sm">
-        {/* Line numbers */}
+      {/* Editor body — single scroll container */}
+      <div
+        ref={scrollContainerRef}
+        onScroll={syncScroll}
+        className="flex-1 overflow-auto flex"
+        style={{ fontFamily: "var(--font-geist-mono), monospace", fontSize: "13px", lineHeight: `${LINE_HEIGHT}px` }}
+      >
+        {/* Line numbers — overflow hidden, scrolled by JS */}
         <div
           ref={lineNumbersRef}
-          className="select-none bg-neutral-900 border-r border-neutral-800 text-neutral-600 text-right px-3 py-4 overflow-hidden leading-6"
-          style={{ minWidth: "3rem", userSelect: "none" }}
+          className="select-none shrink-0 bg-neutral-900 border-r border-neutral-800 text-neutral-600 text-right overflow-hidden pointer-events-none"
+          style={{ width: "3rem", paddingTop: PADDING_TOP, paddingBottom: 16 }}
+          aria-hidden="true"
         >
           {Array.from({ length: lineCount }, (_, i) => (
-            <div key={i} className="text-xs leading-6">
+            <div key={i} style={{ height: LINE_HEIGHT, paddingRight: 12 }}>
               {i + 1}
             </div>
           ))}
         </div>
 
-        {/* Textarea */}
-        <div className="flex-1 overflow-auto">
-          <textarea
-            ref={textareaRef}
-            value={value}
-            onChange={e => onChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onScroll={syncScroll}
-            disabled={disabled}
-            spellCheck={false}
-            className={`
-              w-full min-h-full bg-neutral-950 text-neutral-200
-              text-sm leading-6 font-mono
-              py-4 px-4
-              resize-none outline-none
-              caret-orange-400
-              ${disabled ? "opacity-50 cursor-not-allowed" : ""}
-            `}
-            style={{ minHeight: "100%", tabSize: 4 }}
-            placeholder="# Write your launch script here..."
-          />
-        </div>
+        {/* Textarea — grows to fill available width, height matches content */}
+        <textarea
+          ref={textareaRef}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          disabled={disabled}
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
+          className={`flex-1 min-w-0 bg-neutral-950 text-neutral-200 outline-none resize-none caret-orange-400 ${
+            disabled ? "opacity-50 cursor-not-allowed" : ""
+          }`}
+          style={{
+            padding: `${PADDING_TOP}px 16px 16px 16px`,
+            lineHeight: `${LINE_HEIGHT}px`,
+            // Height is driven by content so the scroll container scrolls, not the textarea
+            minHeight: `${lineCount * LINE_HEIGHT + PADDING_TOP + 16}px`,
+            tabSize: 4,
+            whiteSpace: "pre",
+            overflowWrap: "normal",
+            overflow: "hidden", // textarea itself never scrolls — parent does
+          }}
+          placeholder="# Write your launch script here..."
+        />
       </div>
 
-      {/* Function reference */}
-      <div className="border-t border-neutral-800 bg-neutral-900/50 px-3 py-2">
-        <div className="text-[10px] text-neutral-600 font-mono">
+      {/* Available functions footer */}
+      <div className="shrink-0 border-t border-neutral-800 bg-neutral-900/50 px-3 py-2 overflow-hidden">
+        <div className="text-[10px] text-neutral-600 font-mono whitespace-nowrap overflow-hidden text-ellipsis">
           <span className="text-neutral-500">Available: </span>
-          {["print(msg)", "str(x)", "int(x)", "len(x)", "range(n)", "abs(x)", "min(a,b)", "max(a,b)", "round(x)", ...unlockedFunctions.map(f => f + "()")].join("  ·  ")}
+          {[
+            "print(msg)", "str(x)", "int(x)", "len(x)", "range(n)",
+            "abs(x)", "min(a,b)", "max(a,b)", "round(x)",
+            ...unlockedFunctions.map(f => f + "()"),
+          ].join("  ·  ")}
         </div>
       </div>
     </div>
