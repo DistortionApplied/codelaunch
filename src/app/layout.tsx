@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Next.js Template",
-  description: "A minimal Next.js starter template",
+  title: "Orbital Coder — Program Your Way to Orbit",
+  description: "A coding game inspired by The Farmer Was Replaced. Automate a rocket launch using a Python-like scripting language to reach orbit.",
 };
 
 export default function RootLayout({

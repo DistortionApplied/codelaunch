@@ -1,87 +1,84 @@
-# Active Context: Next.js Starter Template
+# Active Context: Orbital Coder — Rocket Launch Coding Game
 
 ## Current State
 
-**Template Status**: ✅ Ready for development
+**Game Status**: ✅ Fully implemented and building cleanly
 
-The template is a clean Next.js 16 starter with TypeScript and Tailwind CSS 4. It's ready for AI-assisted expansion to build any type of application.
+The project is now a complete coding-based video game inspired by "The Farmer Was Replaced". Instead of farming, the player writes scripts to automate a full rocket launch sequence from the launch pad to Low Earth Orbit.
 
 ## Recently Completed
 
-- [x] Base Next.js 16 setup with App Router
-- [x] TypeScript configuration with strict mode
-- [x] Tailwind CSS 4 integration
-- [x] ESLint configuration
-- [x] Memory bank documentation
-- [x] Recipe system for common features
+- [x] Complete Python-like scripting language (Lexer → Parser → Interpreter)
+- [x] Rocket physics simulation engine (2-stage rocket, gravity turn, staging, orbit)
+- [x] 4-panel game UI: code editor, rocket visualizer, event log, side panels
+- [x] Unlock tree progression system (19 unlockable nodes across 5 categories)
+- [x] 8 missions with resource rewards
+- [x] Animated rocket visualization with real-time telemetry
+- [x] Script runner that orchestrates lex/parse/execute/simulate pipeline
+- [x] TypeScript strict mode passing, ESLint clean, production build succeeds
+
+## Architecture
+
+```
+src/
+├── types/game.ts         - All TypeScript types (AST nodes, RocketState, GameState, etc.)
+├── lib/
+│   ├── lexer.ts          - Tokeniser for Python-like language
+│   ├── parser.ts         - Recursive-descent parser → AST
+│   ├── interpreter.ts    - AST evaluator with unlock system
+│   ├── simulator.ts      - Rocket physics simulation
+│   ├── progression.ts    - Unlock tree, missions, resources
+│   └── scriptRunner.ts   - Orchestrator: lex → parse → execute → simulate
+└── components/game/
+    ├── GameClient.tsx     - Main game orchestrator (client component)
+    ├── RocketVisualizer.tsx - SVG rocket animation + HUD
+    ├── CodeEditor.tsx     - Textarea-based editor with line numbers
+    ├── EventLog.tsx       - Mission log, output, errors
+    ├── UpgradePanel.tsx   - Unlock tree UI
+    └── MissionsPanel.tsx  - Mission objectives UI
+```
 
 ## Current Structure
 
 | File/Directory | Purpose | Status |
 |----------------|---------|--------|
-| `src/app/page.tsx` | Home page | ✅ Ready |
-| `src/app/layout.tsx` | Root layout | ✅ Ready |
-| `src/app/globals.css` | Global styles | ✅ Ready |
-| `.kilocode/` | AI context & recipes | ✅ Ready |
+| `src/app/page.tsx` | Home page → GameClient | ✅ Ready |
+| `src/app/layout.tsx` | Root layout with game title | ✅ Ready |
+| `src/types/game.ts` | Type definitions | ✅ Ready |
+| `src/lib/lexer.ts` | Script tokeniser | ✅ Ready |
+| `src/lib/parser.ts` | Script parser | ✅ Ready |
+| `src/lib/interpreter.ts` | Script interpreter | ✅ Ready |
+| `src/lib/simulator.ts` | Rocket physics engine | ✅ Ready |
+| `src/lib/progression.ts` | Unlock tree + missions | ✅ Ready |
+| `src/lib/scriptRunner.ts` | Script execution pipeline | ✅ Ready |
+| `src/components/game/` | All game UI components | ✅ Ready |
 
-## Current Focus
+## Game Design
 
-The template is ready. Next steps depend on user requirements:
+### Scripting Language
+- Python-like syntax: variables, if/elif/else, while, for/in, def/return, break/continue
+- Always-available: print, str, int, float, len, range, abs, min, max, round
+- Unlockable sensors: get_altitude, get_velocity, get_acceleration, get_apoapsis/periapsis, get_pitch, get_throttle, get_stage, get_fuel_stage1/2, get_mission_time, is_max_q
+- Unlockable control: set_throttle, set_pitch, ignite_engines, release_clamps, stage_separation, ignite_stage2, deploy_fairing, circularize, wait
 
-1. What type of application to build
-2. What features are needed
-3. Design/branding preferences
+### Rocket Physics
+- Two-stage kerolox rocket (~300,000 kg gross mass)
+- Stage 1: 9-engine cluster, ~2.5 MN thrust, 311s Isp
+- Stage 2: Single vacuum engine, ~900 kN thrust, 348s Isp
+- Realistic gravity turn trajectory
+- Exponential atmosphere model (scale height 8500m)
+- Drag force with dynamic pressure tracking
+- Orbital parameter calculation (apoapsis, periapsis)
+- Target: 200km circular LEO at ~7,784 m/s
 
-## Quick Start Guide
-
-### To add a new page:
-
-Create a file at `src/app/[route]/page.tsx`:
-```tsx
-export default function NewPage() {
-  return <div>New page content</div>;
-}
-```
-
-### To add components:
-
-Create `src/components/` directory and add components:
-```tsx
-// src/components/ui/Button.tsx
-export function Button({ children }: { children: React.ReactNode }) {
-  return <button className="px-4 py-2 bg-blue-600 text-white rounded">{children}</button>;
-}
-```
-
-### To add a database:
-
-Follow `.kilocode/recipes/add-database.md`
-
-### To add API routes:
-
-Create `src/app/api/[route]/route.ts`:
-```tsx
-import { NextResponse } from "next/server";
-
-export async function GET() {
-  return NextResponse.json({ message: "Hello" });
-}
-```
-
-## Available Recipes
-
-| Recipe | File | Use Case |
-|--------|------|----------|
-| Add Database | `.kilocode/recipes/add-database.md` | Data persistence with Drizzle + SQLite |
-
-## Pending Improvements
-
-- [ ] Add more recipes (auth, email, etc.)
-- [ ] Add example components
-- [ ] Add testing setup recipe
+### Progression
+- 5 unlock categories: Sensors, Control, Staging, Guidance, Fuel
+- 19 unlock nodes with prerequisite chains
+- Resources: titanium, fuel, electronics, data
+- 8 missions from First Ignition → Orbit Achieved
 
 ## Session History
 
 | Date | Changes |
 |------|---------|
-| Initial | Template created with base setup |
+| 2026-04-29 | Complete game implemented from scratch: scripting language, rocket physics, UI, progression |
