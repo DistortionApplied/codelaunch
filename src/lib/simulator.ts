@@ -23,9 +23,9 @@ const FAIRING_DEPLOY_ALT = 80_000; // m
 // ─── Initial rocket parameters ───────────────────────────────
 // Two-stage kerolox rocket, T/W ~1.5 at liftoff for healthy climb rate.
 // Stage 1 dry mass + Stage 2 full + payload + fairing = ~90,000 kg
-// Stage 1 propellant: 160,000 kg
-// Total liftoff mass: ~250,000 kg
-// Stage 1 thrust SL: ~3,500,000 N → T/W = 3.5MN / (250t × 9.8) ≈ 1.43
+// Stage 1 propellant: 236,000 kg
+// Total liftoff mass: ~326,000 kg
+// Stage 1 thrust SL: ~3,500,000 N → T/W = 3.5MN / (326t × 9.8) ≈ 1.09
 
 const INITIAL_STATE: RocketState = {
   altitude:    0,
@@ -37,7 +37,7 @@ const INITIAL_STATE: RocketState = {
   pitch:       0,       // 0 = vertical
   apoapsis:    0,
   periapsis:   0,
-  mass:        250_000, // kg  (full rocket at liftoff)
+  mass:        326_000, // kg  (full rocket at liftoff)
   fuelStage1:  1.0,
   fuelStage2:  1.0,
   stage:       1,
@@ -52,7 +52,7 @@ const INITIAL_STATE: RocketState = {
 // Stage-specific parameters
 const STAGE1 = {
   dryMass:        18_000,  // kg
-  propellantMass: 160_000, // kg
+  propellantMass: 236_000, // kg  (increased for longer burn time ~180s)
   thrustVac:      4_000_000, // N  (vacuum)
   thrustSL:       3_500_000, // N  (sea-level, reduced by back-pressure)
   isp:            311,      // s  (Merlin-like Isp)
