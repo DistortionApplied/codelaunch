@@ -21,7 +21,12 @@ const ATMOSPHERE_HEIGHT = 100_000; // m  Karman line
 const FAIRING_DEPLOY_ALT = 80_000; // m
 
 // ─── Initial rocket parameters ───────────────────────────────
-// Based loosely on a small orbital rocket (2-stage kerolox)
+// Two-stage kerolox rocket, T/W ~1.5 at liftoff for healthy climb rate.
+// Stage 1 dry mass + Stage 2 full + payload + fairing = ~90,000 kg
+// Stage 1 propellant: 160,000 kg
+// Total liftoff mass: ~250,000 kg
+// Stage 1 thrust SL: ~3,500,000 N → T/W = 3.5MN / (250t × 9.8) ≈ 1.43
+
 const INITIAL_STATE: RocketState = {
   altitude:    0,
   velocity:    0,
@@ -32,7 +37,7 @@ const INITIAL_STATE: RocketState = {
   pitch:       0,       // 0 = vertical
   apoapsis:    0,
   periapsis:   0,
-  mass:        300_000, // kg  (full rocket)
+  mass:        250_000, // kg  (full rocket at liftoff)
   fuelStage1:  1.0,
   fuelStage2:  1.0,
   stage:       1,
@@ -46,26 +51,26 @@ const INITIAL_STATE: RocketState = {
 
 // Stage-specific parameters
 const STAGE1 = {
-  dryMass:        20_000,  // kg
-  propellantMass: 200_000, // kg
-  thrustVac:      2_800_000, // N
-  thrustSL:       2_500_000, // N  (sea-level reduced)
-  isp:            311,      // s  (Merlin-like)
-  massFlowRate:   0,        // calculated
+  dryMass:        18_000,  // kg
+  propellantMass: 160_000, // kg
+  thrustVac:      4_000_000, // N  (vacuum)
+  thrustSL:       3_500_000, // N  (sea-level, reduced by back-pressure)
+  isp:            311,      // s  (Merlin-like Isp)
+  massFlowRate:   0,        // calculated below
 };
-STAGE1.massFlowRate = STAGE1.thrustVac / (STAGE1.isp * G0); // ~920 kg/s
+STAGE1.massFlowRate = STAGE1.thrustVac / (STAGE1.isp * G0); // ~1310 kg/s
 
 const STAGE2 = {
   dryMass:        4_000,   // kg
-  propellantMass: 65_000,  // kg
+  propellantMass: 60_000,  // kg
   thrustVac:      900_000, // N
   isp:            348,     // s
   massFlowRate:   0,
 };
 STAGE2.massFlowRate = STAGE2.thrustVac / (STAGE2.isp * G0); // ~264 kg/s
 
-const PAYLOAD_MASS = 11_000;  // kg
-const FAIRING_MASS  = 1_000;  // kg  (jettisoned at altitude)
+const PAYLOAD_MASS = 7_000;  // kg
+const FAIRING_MASS  = 1_000;  // kg  (jettisoned above atmosphere)
 
 // ─── Simulation step ─────────────────────────────────────────
 
@@ -151,13 +156,12 @@ export function stepSimulation(state: RocketState, dt: number): RocketState {
   const accH = (thrustHorizontal - dragH) / s.mass;
 
   // ── Velocity update (Euler integration) ──────────────────
-  // Only allow horizontal velocity if off the ground
-  if (s.altitude > 0 || s.vVelocity > 0) {
-    s.vVelocity += accV * dt;
-    s.hVelocity += accH * dt;
-  }
+  // Update velocity unconditionally — the ground clamp below prevents
+  // the rocket from sinking into the pad.
+  s.vVelocity += accV * dt;
+  s.hVelocity += accH * dt;
 
-  // Clamp vertical velocity to 0 on the pad
+  // Ground clamp: can't push down into the launch pad
   if (s.altitude <= 0 && s.vVelocity < 0) {
     s.vVelocity = 0;
     s.hVelocity = 0;
@@ -228,16 +232,24 @@ export function stepSimulation(state: RocketState, dt: number): RocketState {
     }
   }
 
-  // ── Gravity turn guidance ─────────────────────────────────
-  // Automatically tilt slightly once above 100m if commanded
-  // (pitch is controlled by the player's script)
-
-  // ── Phase auto-events ─────────────────────────────────────
-  if (s.phase === "liftoff" && s.altitude > 50) {
-    // Already lifted off
+  // ── Auto-phase transitions during flight ─────────────────
+  // These advance the phase as altitude/conditions are met,
+  // so physics always apply the right thrust during wait() blocks.
+  if (s.phase === "liftoff" && s.altitude > 500) {
+    s.phase = "gravity_turn";
   }
-  if (s.altitude > FAIRING_DEPLOY_ALT && s.phase !== "orbit" && !s.inOrbit) {
-    // Fairing would be deployed here if commanded
+  if (s.phase === "gravity_turn" && s.altitude > 12_000 && s.maxQ) {
+    s.phase = "max_q";
+  }
+  if (s.phase === "max_q" && !s.maxQ) {
+    s.phase = "gravity_turn";
+  }
+  if ((s.phase === "gravity_turn" || s.phase === "max_q" || s.phase === "meco") &&
+      s.fuelStage1 <= 0.02 && s.stage === 1) {
+    s.phase = "meco";
+  }
+  if (s.phase === "second_ignition" && s.altitude > 150_000) {
+    s.phase = "seco";
   }
 
   return s;
@@ -329,13 +341,6 @@ export function applyCommand(state: RocketState, cmd: RocketCommand): RocketStat
       // Already logged by interpreter
       break;
   }
-
-  // Update phase transitions
-  if (s.phase === "liftoff" && s.altitude > 500) s.phase = "gravity_turn";
-  if (s.phase === "gravity_turn" && s.altitude > 10_000 && s.maxQ) s.phase = "max_q";
-  if (s.phase === "max_q" && !s.maxQ) s.phase = "gravity_turn";
-  if (s.phase === "gravity_turn" && s.fuelStage1 <= 0.01 && s.stage === 1) s.phase = "meco";
-  if (s.phase === "second_ignition" && s.altitude > 150_000) s.phase = "seco";
 
   return s;
 }

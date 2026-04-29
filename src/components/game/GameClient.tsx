@@ -13,7 +13,7 @@ import { EventLog } from "./EventLog";
 import { UpgradePanel } from "./UpgradePanel";
 import { MissionsPanel } from "./MissionsPanel";
 import { runScript } from "@/lib/scriptRunner";
-import { getInitialGameState, getUnlockedIds, checkMissions, UNLOCK_TREE } from "@/lib/progression";
+import { getInitialGameState, getUnlockedIds, checkMissions, getActiveMission, UNLOCK_TREE, MISSIONS } from "@/lib/progression";
 import { getInitialState } from "@/lib/simulator";
 import { UNLOCK_REQUIREMENTS } from "@/lib/interpreter";
 
@@ -33,6 +33,9 @@ export function GameClient() {
   const snapshotsRef = useRef<RocketState[]>([]);
   const playbackIdxRef = useRef(0);
   const animFrameRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Keep a ref to the latest gameState so the playback interval closure is never stale
+  const gameStateRef = useRef(gameState);
+  useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
 
   // Compute unlocked function names for display
   const unlockedFunctions = UNLOCK_TREE.flatMap(node => {
@@ -91,8 +94,8 @@ export function GameClient() {
         const finalState = snaps[snaps.length - 1] ?? getInitialState();
         setRocketState(finalState);
 
-        // Check missions
-        const { newCompletions, resourceReward } = checkMissions(finalState, gameState);
+        // Check missions against the LATEST gameState (ref avoids stale closure)
+        const { newCompletions, resourceReward } = checkMissions(finalState, gameStateRef.current);
         if (newCompletions.length > 0) {
           setGameState(prev => {
             const newResources = { ...prev.resources };
@@ -158,6 +161,8 @@ export function GameClient() {
     return m.toFixed(0) + " m";
   };
 
+  const activeMission = getActiveMission(gameState);
+
   return (
     <div className="h-screen flex flex-col bg-neutral-950 text-neutral-100 overflow-hidden">
       {/* ── Top Nav ─────────────────────────────────────────── */}
@@ -202,6 +207,29 @@ export function GameClient() {
           )}
         </div>
       </header>
+
+      {/* ── Active Mission Banner ──────────────────────────── */}
+      {activeMission ? (
+        <div className="shrink-0 flex items-center gap-3 px-4 py-1.5 bg-yellow-950/40 border-b border-yellow-900/50">
+          <span className="text-yellow-400 text-xs font-mono font-bold shrink-0">
+            ◎ MISSION:
+          </span>
+          <span className="text-yellow-200 text-xs font-mono font-bold">
+            {activeMission.name}
+          </span>
+          <span className="text-yellow-600 text-xs font-mono hidden sm:block">
+            — {activeMission.objective}
+          </span>
+          <span className="flex-1" />
+          <span className="text-yellow-700 text-[10px] font-mono hidden md:block italic">
+            💡 {activeMission.hint}
+          </span>
+        </div>
+      ) : gameState.completedMissions.length === MISSIONS.length ? (
+        <div className="shrink-0 flex items-center justify-center gap-2 px-4 py-1.5 bg-green-950/40 border-b border-green-900/50">
+          <span className="text-green-400 text-xs font-mono font-bold">✓ ALL MISSIONS COMPLETE — ORBIT ACHIEVED!</span>
+        </div>
+      ) : null}
 
       {/* ── Main Layout ─────────────────────────────────────── */}
       <div className="flex-1 flex overflow-hidden min-h-0">
@@ -269,7 +297,7 @@ export function GameClient() {
   );
 }
 
-const MISSIONS_TOTAL = 8;
+const MISSIONS_TOTAL = MISSIONS.length;
 
 // ─── Reference Panel ─────────────────────────────────────────
 

@@ -158,6 +158,7 @@ export interface Mission {
   name: string;
   description: string;
   objective: string;
+  hint: string;           // one-line tip shown to the player
   requires: string[];     // unlock ids required
   completed: boolean;
   reward: Partial<Resources>;

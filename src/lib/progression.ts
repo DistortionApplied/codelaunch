@@ -1,73 +1,39 @@
 // ============================================================
 // ROCKET LAUNCH GAME — Progression System
-// Unlocks, resources, and missions
+// ============================================================
+//
+// INTENDED PATH TO ORBIT:
+//
+//  Start → ignite/release/wait free → liftoff mission rewards electronics
+//  → buy Altimeter (10e) → 1km mission rewards titanium+data
+//  → buy Mission Clock (10e) → buy Throttle Control (25e+10t)
+//  → 10km mission rewards titanium+electronics+data
+//  → buy Gimbal (50t+30e) → gravity turn mission rewards data+electronics
+//  → buy Orbital Sensors (40e+10d) → buy Staging (60t+20e)
+//  → Karman line mission rewards big payout
+//  → buy Upper Stage (80t+30e+50f) → staging mission rewards big payout
+//  → buy Auto-Circularize (80e+30d) → ORBIT
+//
+// Each mission is directly achievable with the prior step's reward.
 // ============================================================
 
 import type { UnlockNode, Resources, Mission, GameState, RocketState } from "@/types/game";
 
 // ─── Unlock Tree ─────────────────────────────────────────────
+// NOTE: ignite_engines, release_clamps, wait are FREE (always available).
+// These upgrades only gate sensor/control functions beyond the basics.
 
 export const UNLOCK_TREE: UnlockNode[] = [
   // ── Sensors ──────────────────────────────────────────────
   {
     id: "sensor_altimeter",
     name: "Altimeter",
-    description: "Unlocks get_altitude() — read current altitude above sea level.",
+    description: "Unlocks get_altitude() — read current altitude in meters.",
     cost: { electronics: 10 },
     requires: [],
     unlocked: false,
     category: "sensors",
     grantedBuiltins: ["get_altitude"],
-  },
-  {
-    id: "sensor_velocity",
-    name: "Velocity Sensor",
-    description: "Unlocks get_velocity() — total velocity in m/s.",
-    cost: { electronics: 15 },
-    requires: ["sensor_altimeter"],
-    unlocked: false,
-    category: "sensors",
-    grantedBuiltins: ["get_velocity"],
-  },
-  {
-    id: "sensor_accelerometer",
-    name: "Accelerometer",
-    description: "Unlocks get_acceleration() — current acceleration in m/s².",
-    cost: { electronics: 20 },
-    requires: ["sensor_velocity"],
-    unlocked: false,
-    category: "sensors",
-    grantedBuiltins: ["get_acceleration"],
-  },
-  {
-    id: "sensor_attitude",
-    name: "Attitude Sensor",
-    description: "Unlocks get_pitch() and get_throttle() — read current orientation and thrust level.",
-    cost: { electronics: 25, titanium: 5 },
-    requires: ["sensor_altimeter"],
-    unlocked: false,
-    category: "sensors",
-    grantedBuiltins: ["get_pitch", "get_throttle"],
-  },
-  {
-    id: "sensor_fuel",
-    name: "Fuel Gauges",
-    description: "Unlocks get_fuel_stage1() and get_fuel_stage2() — fuel remaining (0–1).",
-    cost: { electronics: 20, titanium: 10 },
-    requires: ["sensor_altimeter"],
-    unlocked: false,
-    category: "sensors",
-    grantedBuiltins: ["get_fuel_stage1", "get_fuel_stage2"],
-  },
-  {
-    id: "sensor_apoapsis",
-    name: "Orbital Sensors",
-    description: "Unlocks get_apoapsis() and get_periapsis() — track orbital parameters.",
-    cost: { electronics: 40, data: 10 },
-    requires: ["sensor_velocity", "sensor_altimeter"],
-    unlocked: false,
-    category: "sensors",
-    grantedBuiltins: ["get_apoapsis", "get_periapsis"],
   },
   {
     id: "sensor_mission_clock",
@@ -80,20 +46,70 @@ export const UNLOCK_TREE: UnlockNode[] = [
     grantedBuiltins: ["get_mission_time"],
   },
   {
+    id: "sensor_velocity",
+    name: "Velocity Sensor",
+    description: "Unlocks get_velocity() — total speed in m/s.",
+    cost: { electronics: 15 },
+    requires: ["sensor_altimeter"],
+    unlocked: false,
+    category: "sensors",
+    grantedBuiltins: ["get_velocity"],
+  },
+  {
+    id: "sensor_fuel",
+    name: "Fuel Gauges",
+    description: "Unlocks get_fuel_stage1() / get_fuel_stage2() — fuel remaining (0–1).",
+    cost: { electronics: 20, titanium: 5 },
+    requires: ["sensor_altimeter"],
+    unlocked: false,
+    category: "sensors",
+    grantedBuiltins: ["get_fuel_stage1", "get_fuel_stage2"],
+  },
+  {
+    id: "sensor_attitude",
+    name: "Attitude Sensor",
+    description: "Unlocks get_pitch() and get_throttle() — read current orientation and thrust.",
+    cost: { electronics: 20, titanium: 5 },
+    requires: ["sensor_altimeter"],
+    unlocked: false,
+    category: "sensors",
+    grantedBuiltins: ["get_pitch", "get_throttle"],
+  },
+  {
+    id: "sensor_accelerometer",
+    name: "Accelerometer",
+    description: "Unlocks get_acceleration() — current acceleration in m/s².",
+    cost: { electronics: 20 },
+    requires: ["sensor_velocity"],
+    unlocked: false,
+    category: "sensors",
+    grantedBuiltins: ["get_acceleration"],
+  },
+  {
     id: "sensor_max_q",
     name: "Dynamic Pressure Sensor",
     description: "Unlocks is_max_q() — True when at maximum aerodynamic pressure.",
-    cost: { electronics: 30, titanium: 5 },
-    requires: ["sensor_velocity", "sensor_altimeter"],
+    cost: { electronics: 25, titanium: 10 },
+    requires: ["sensor_velocity"],
     unlocked: false,
     category: "sensors",
     grantedBuiltins: ["is_max_q"],
   },
   {
+    id: "sensor_apoapsis",
+    name: "Orbital Sensors",
+    description: "Unlocks get_apoapsis() and get_periapsis() — track orbital parameters.",
+    cost: { electronics: 40, data: 10 },
+    requires: ["sensor_velocity"],
+    unlocked: false,
+    category: "sensors",
+    grantedBuiltins: ["get_apoapsis", "get_periapsis"],
+  },
+  {
     id: "sensor_staging",
     name: "Stage Indicator",
-    description: "Unlocks get_stage() — returns current active stage (1 or 2).",
-    cost: { electronics: 15 },
+    description: "Unlocks get_stage() — returns the current active stage number.",
+    cost: { electronics: 10 },
     requires: ["sensor_mission_clock"],
     unlocked: false,
     category: "sensors",
@@ -102,31 +118,11 @@ export const UNLOCK_TREE: UnlockNode[] = [
 
   // ── Control ───────────────────────────────────────────────
   {
-    id: "ctrl_ignition",
-    name: "Engine Control Unit",
-    description: "ignite_engines() is always available — no unlock needed. This upgrade improves ignition diagnostics.",
-    cost: { titanium: 20, electronics: 15 },
-    requires: [],
-    unlocked: false,
-    category: "control",
-    grantedBuiltins: [],
-  },
-  {
-    id: "ctrl_release",
-    name: "Hold-Down Release System",
-    description: "release_clamps() and wait() are always available — no unlock needed. This upgrade improves clamp telemetry.",
-    cost: { titanium: 30 },
-    requires: ["ctrl_ignition"],
-    unlocked: false,
-    category: "control",
-    grantedBuiltins: [],
-  },
-  {
     id: "ctrl_throttle",
     name: "Throttle Control",
-    description: "Unlocks set_throttle(v) — control engine thrust 0.0 to 1.0.",
+    description: "Unlocks set_throttle(v) — set engine thrust from 0.0 (off) to 1.0 (full).",
     cost: { electronics: 25, titanium: 10 },
-    requires: ["ctrl_ignition"],
+    requires: [],
     unlocked: false,
     category: "control",
     grantedBuiltins: ["set_throttle"],
@@ -134,29 +130,19 @@ export const UNLOCK_TREE: UnlockNode[] = [
   {
     id: "ctrl_gimbal",
     name: "Engine Gimbal System",
-    description: "Unlocks set_pitch(angle) — steer rocket by gimbaling the engine (0=vertical, 90=horizontal).",
+    description: "Unlocks set_pitch(angle) — steer the rocket. 0 = vertical, 90 = horizontal.",
     cost: { titanium: 50, electronics: 30 },
     requires: ["ctrl_throttle"],
     unlocked: false,
     category: "control",
     grantedBuiltins: ["set_pitch"],
   },
-  {
-    id: "ctrl_wait",
-    name: "Timer Module",
-    description: "wait(seconds) is always available — no unlock needed. Upgrade for extended wait precision.",
-    cost: { electronics: 10 },
-    requires: [],
-    unlocked: false,
-    category: "control",
-    grantedBuiltins: [],
-  },
 
   // ── Staging ───────────────────────────────────────────────
   {
     id: "staging_separation",
     name: "Stage 1 Separation",
-    description: "Unlocks stage_separation() — jettison spent first stage.",
+    description: "Unlocks stage_separation() — jettison the spent first stage above 30 km.",
     cost: { titanium: 60, electronics: 20 },
     requires: ["ctrl_throttle", "sensor_altimeter"],
     unlocked: false,
@@ -165,8 +151,8 @@ export const UNLOCK_TREE: UnlockNode[] = [
   },
   {
     id: "staging_upper_stage",
-    name: "Upper Stage Ignition",
-    description: "Unlocks ignite_stage2() — start the second stage engine after separation.",
+    name: "Upper Stage Engine",
+    description: "Unlocks ignite_stage2() — fire the second stage after separation.",
     cost: { titanium: 80, electronics: 30, fuel: 50 },
     requires: ["staging_separation"],
     unlocked: false,
@@ -175,9 +161,9 @@ export const UNLOCK_TREE: UnlockNode[] = [
   },
   {
     id: "staging_fairing",
-    name: "Payload Fairing",
-    description: "Unlocks deploy_fairing() — jettison the aerodynamic nose cone above the atmosphere.",
-    cost: { titanium: 40, electronics: 10 },
+    name: "Payload Fairing Jettison",
+    description: "Unlocks deploy_fairing() — release the nose cone above 80 km to shed mass.",
+    cost: { titanium: 30, electronics: 10 },
     requires: ["staging_separation"],
     unlocked: false,
     category: "staging",
@@ -187,8 +173,8 @@ export const UNLOCK_TREE: UnlockNode[] = [
   // ── Guidance ──────────────────────────────────────────────
   {
     id: "guidance_auto_circularize",
-    name: "Auto-Circularization",
-    description: "Unlocks circularize() — automatic burn to achieve circular orbit.",
+    name: "Auto-Circularization Computer",
+    description: "Unlocks circularize() — automatically performs the burn to achieve circular orbit.",
     cost: { electronics: 80, data: 30 },
     requires: ["ctrl_gimbal", "sensor_apoapsis", "staging_upper_stage"],
     unlocked: false,
@@ -198,10 +184,10 @@ export const UNLOCK_TREE: UnlockNode[] = [
 
   // ── Fuel ──────────────────────────────────────────────────
   {
-    id: "fuel_throttle_down",
-    name: "Reduced Throttle Mode",
-    description: "Allows throttle values below 0.5 without engine stall (throttle to 0.1 minimum).",
-    cost: { fuel: 40, titanium: 20 },
+    id: "fuel_deep_throttle",
+    name: "Deep Throttle Capability",
+    description: "Allows finer throttle control for precise maneuvers. Reduces fuel consumption at low throttle.",
+    cost: { fuel: 30, titanium: 20 },
     requires: ["ctrl_throttle"],
     unlocked: false,
     category: "fuel",
@@ -209,95 +195,148 @@ export const UNLOCK_TREE: UnlockNode[] = [
 ];
 
 // ─── Initial resources ────────────────────────────────────────
+// Enough to buy Altimeter (10e) and Mission Clock (10e) immediately.
+// First missions then provide the rest of the path.
 
 export const INITIAL_RESOURCES: Resources = {
-  titanium:    50,
+  titanium:    20,
   fuel:        100,
   electronics: 30,
   data:        0,
 };
 
 // ─── Missions ─────────────────────────────────────────────────
+//
+// Each mission's `requires` lists upgrade IDs that must be unlocked.
+// An EMPTY requires array means the mission is always available.
+// Rewards are carefully sized to fund the NEXT step in the upgrade path.
 
 export const MISSIONS: Mission[] = [
+  // ── Step 0: Always available — just run the default code ──
   {
     id: "mission_first_ignition",
     name: "First Ignition",
-    description: "Start the rocket engine.",
-    objective: "Call ignite_engines() in your script.",
-    requires: ["ctrl_ignition"],
+    description: "Light the engines for the first time.",
+    objective: "Run ignite_engines() in your script.",
+    hint: "Just press Execute — the default code already does this!",
+    requires: [],
     completed: false,
-    reward: { titanium: 20, electronics: 10 },
+    reward: { electronics: 15 },
     check: (s: RocketState) => s.phase !== "idle" && s.phase !== "pre_launch",
   },
   {
     id: "mission_liftoff",
     name: "Liftoff!",
-    description: "Release the clamps and lift off.",
-    objective: "Call release_clamps() after ignition.",
-    requires: ["ctrl_release"],
+    description: "Clear the launch tower.",
+    objective: "Call release_clamps() to lift off.",
+    hint: "After ignite_engines(), call release_clamps() to release the hold-downs.",
+    requires: [],
     completed: false,
-    reward: { titanium: 30, electronics: 15 },
-    check: (s: RocketState) => s.altitude > 10,
+    reward: { electronics: 20, titanium: 10 },
+    check: (s: RocketState) => s.altitude > 50,
   },
+
+  // ── Step 1: Unlocks Altimeter with starting resources ──────
   {
-    id: "mission_1km",
-    name: "1 Kilometer High",
-    description: "Reach 1,000 m altitude.",
-    objective: "Get to 1,000 m altitude without crashing.",
-    requires: ["ctrl_release"],
+    id: "mission_500m",
+    name: "500 Meters",
+    description: "Reach 500 m altitude.",
+    objective: "Add wait() after release_clamps() to let the rocket climb.",
+    hint: "Try: wait(10) after release_clamps(). The rocket climbs on its own!",
+    requires: [],
     completed: false,
-    reward: { titanium: 40, data: 5 },
-    check: (s: RocketState) => s.altitude >= 1_000,
+    reward: { titanium: 20, electronics: 10 },
+    check: (s: RocketState) => s.altitude >= 500 && !s.failed,
   },
+
+  // ── Step 2: Needs Altimeter → reward funds Throttle Control ─
   {
-    id: "mission_10km",
-    name: "10 Kilometers",
-    description: "Reach 10 km altitude.",
-    objective: "Throttle up and climb to 10,000 m.",
+    id: "mission_5km",
+    name: "5 Kilometers",
+    description: "Reach 5,000 m altitude.",
+    objective: "Use get_altitude() to monitor your climb and keep going!",
+    hint: "After unlocking the Altimeter, try: print(get_altitude()) to watch it go up.",
+    requires: ["sensor_altimeter"],
+    completed: false,
+    reward: { titanium: 30, electronics: 20, data: 5 },
+    check: (s: RocketState) => s.altitude >= 5_000 && !s.failed,
+  },
+
+  // ── Step 3: Needs Throttle → reward funds Gimbal ───────────
+  {
+    id: "mission_20km",
+    name: "20 Kilometers",
+    description: "Reach 20 km — deep into the stratosphere.",
+    objective: "Use set_throttle(1.0) for maximum thrust to climb higher.",
+    hint: "After unlocking Throttle Control: set_throttle(1.0) before release_clamps().",
     requires: ["ctrl_throttle"],
     completed: false,
-    reward: { titanium: 50, electronics: 20, data: 10 },
-    check: (s: RocketState) => s.altitude >= 10_000,
+    reward: { titanium: 50, electronics: 35, data: 10 },
+    check: (s: RocketState) => s.altitude >= 20_000 && !s.failed,
   },
+
+  // ── Step 4: Needs Gimbal → reward funds Staging ────────────
   {
     id: "mission_gravity_turn",
     name: "Gravity Turn",
-    description: "Begin pitching over for a gravity turn.",
-    objective: "Use set_pitch() above 500m to start tilting east.",
+    description: "Start pitching east for a gravity turn.",
+    objective: "Use set_pitch() above 1 km to start tilting the rocket sideways.",
+    hint: "Try: if get_altitude() > 1000: then set_pitch(10) to start the gravity turn.",
     requires: ["ctrl_gimbal"],
     completed: false,
-    reward: { electronics: 30, data: 15 },
-    check: (s: RocketState) => s.pitch > 5 && s.altitude > 500,
+    reward: { titanium: 40, electronics: 30, data: 15 },
+    check: (s: RocketState) => s.pitch >= 5 && s.altitude > 1_000 && !s.failed,
   },
+
+  // ── Step 5: Needs Gimbal → reward funds Orbital Sensors ────
   {
     id: "mission_karman",
-    name: "Karman Line",
-    description: "Cross 100 km — the edge of space.",
-    objective: "Reach 100,000 m altitude.",
-    requires: ["ctrl_throttle", "ctrl_gimbal"],
+    name: "Kármán Line",
+    description: "Cross 100 km — the internationally recognised edge of space.",
+    objective: "Fly a gravity turn trajectory to 100,000 m.",
+    hint: "Gradually increase pitch as you climb: e.g. set_pitch(45) at 30 km.",
+    requires: ["ctrl_gimbal"],
     completed: false,
-    reward: { titanium: 100, data: 30, electronics: 40 },
-    check: (s: RocketState) => s.altitude >= 100_000,
+    reward: { titanium: 80, electronics: 60, data: 25 },
+    check: (s: RocketState) => s.altitude >= 100_000 && !s.failed,
   },
+
+  // ── Step 6: Needs Staging → reward funds Upper Stage ───────
   {
     id: "mission_staging",
     name: "Stage Separation",
-    description: "Successfully stage the rocket in flight.",
-    objective: "Call stage_separation() and ignite_stage2() at the right moment.",
+    description: "Successfully separate Stage 1 and ignite Stage 2.",
+    objective: "Call stage_separation() then ignite_stage2() above 30 km.",
+    hint: "Check get_fuel_stage1() — when it's below 0.1, call stage_separation() then ignite_stage2().",
+    requires: ["staging_separation"],
+    completed: false,
+    reward: { titanium: 80, electronics: 50, fuel: 60, data: 20 },
+    check: (s: RocketState) => s.stage === 2 && !s.failed,
+  },
+
+  // ── Step 7: Needs Upper Stage → reward funds Auto-Circularize
+  {
+    id: "mission_150km",
+    name: "150 Kilometers",
+    description: "Reach 150 km altitude on Stage 2 power.",
+    objective: "After staging, ignite_stage2() and continue climbing to 150 km.",
+    hint: "After stage separation, set_pitch(75) to fly mostly horizontal for apoapsis.",
     requires: ["staging_upper_stage"],
     completed: false,
-    reward: { titanium: 80, fuel: 50, data: 20 },
-    check: (s: RocketState) => s.stage === 2,
+    reward: { titanium: 60, electronics: 90, data: 35 },
+    check: (s: RocketState) => s.altitude >= 150_000 && !s.failed,
   },
+
+  // ── Step 8: THE GOAL ───────────────────────────────────────
   {
     id: "mission_orbit",
-    name: "Orbit Achieved!",
-    description: "Reach stable low-Earth orbit at 200 km.",
-    objective: "Reach 200 km altitude and achieve orbital velocity (~7.8 km/s).",
+    name: "Orbital Insertion",
+    description: "Achieve stable Low Earth Orbit at 200 km.",
+    objective: "Reach 200 km and call circularize() to achieve orbital velocity (~7.8 km/s).",
+    hint: "Unlock Auto-Circularization Computer, then call circularize() near apoapsis.",
     requires: ["guidance_auto_circularize"],
     completed: false,
-    reward: { data: 100, titanium: 200, electronics: 100, fuel: 100 },
+    reward: { data: 100, titanium: 200, electronics: 150, fuel: 100 },
     check: (s: RocketState) => s.inOrbit,
   },
 ];
@@ -326,11 +365,9 @@ export function getInitialGameState(): GameState {
 export function canUnlock(id: string, state: GameState): boolean {
   const node = state.unlocks[id];
   if (!node || node.unlocked) return false;
-  // Check prerequisites
   for (const req of node.requires) {
     if (!state.unlocks[req]?.unlocked) return false;
   }
-  // Check resources
   const cost = node.cost;
   if (cost.titanium    && state.resources.titanium    < cost.titanium)    return false;
   if (cost.fuel        && state.resources.fuel        < cost.fuel)        return false;
@@ -351,10 +388,7 @@ export function purchaseUnlock(id: string, state: GameState): GameState {
   return {
     ...state,
     resources: newResources,
-    unlocks: {
-      ...state.unlocks,
-      [id]: { ...node, unlocked: true },
-    },
+    unlocks: { ...state.unlocks, [id]: { ...node, unlocked: true } },
   };
 }
 
@@ -376,7 +410,7 @@ export function checkMissions(
   for (const mission of MISSIONS) {
     if (gameState.completedMissions.includes(mission.id)) continue;
     if (!mission.check(rocketState)) continue;
-    // Check requires (unlocks)
+    // Only fire if all required upgrades are unlocked
     const allUnlocked = mission.requires.every(r => gameState.unlocks[r]?.unlocked);
     if (!allUnlocked) continue;
 
@@ -389,39 +423,49 @@ export function checkMissions(
   return { newCompletions, resourceReward };
 }
 
+/** Returns the first incomplete mission the player can currently work on */
+export function getActiveMission(gameState: GameState): Mission | null {
+  for (const mission of MISSIONS) {
+    if (gameState.completedMissions.includes(mission.id)) continue;
+    const reqsMet = mission.requires.every(r => gameState.unlocks[r]?.unlocked);
+    if (reqsMet) return mission;
+  }
+  return null;
+}
+
 // ─── Default starter code ────────────────────────────────────
+// This code works immediately and completes the first 2 missions.
 
-export const DEFAULT_CODE = `# Welcome to Orbital Coder!
-# Your goal: write a script to get the rocket to orbit.
+export const DEFAULT_CODE = `# ═══════════════════════════════════════════
+# ORBITAL CODER — Launch Script
+# ═══════════════════════════════════════════
+# Goal: Reach orbit by programming each phase
+# of the launch. Unlock functions in UPGRADES,
+# then add them to your script.
 #
-# These functions are always available:
-#   print(msg)         - output a message to the log
-#   ignite_engines()   - start the main engine
-#   release_clamps()   - release hold-down arms (liftoff!)
-#   wait(seconds)      - pause while simulation continues
+# ALWAYS AVAILABLE (no unlock needed):
+#   ignite_engines()    start the engine
+#   release_clamps()    release hold-downs → liftoff
+#   wait(seconds)       let simulation run
+#   print(msg)          log a message
 #
-# Unlock more functions in the UPGRADES panel:
-#   set_throttle(0-1)  - control thrust level
-#   set_pitch(0-90)    - steer the rocket
-#   get_altitude()     - read current altitude (meters)
-#   stage_separation() - jettison stage 1
-#   ... and many more!
+# NEXT STEP: Buy "Altimeter" (10 electronics)
+# in UPGRADES to unlock get_altitude().
+# ═══════════════════════════════════════════
 
-print("Initiating launch sequence...")
-
-# Step 1: Ignite the engines
+print("T-3 seconds. Engine ignition.")
 ignite_engines()
 
-# Step 2: Wait for engine to spool up
+# Wait for engine to build up thrust
 wait(3)
 
-# Step 3: Release hold-down clamps — liftoff!
+# Release hold-downs — we are GO for launch!
+print("Liftoff!")
 release_clamps()
 
-print("Liftoff! Climbing...")
+# Let the rocket climb on full throttle
+wait(60)
 
-# Wait while the rocket climbs
-wait(30)
-
-print("Still going up!")
+print("Script complete. Check your altitude in the telemetry!")
+print("Complete missions to earn resources for upgrades.")
 `;

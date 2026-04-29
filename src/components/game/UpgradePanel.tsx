@@ -64,7 +64,8 @@ export function UpgradePanel({ gameState, onUpdate }: Props) {
 
       <div className="flex-1 overflow-y-auto p-3 space-y-4">
         {categories.map(cat => {
-          const nodes = UNLOCK_TREE.filter(n => n.category === cat);
+          // Only show nodes that actually grant builtin functions (not cosmetic-only ones)
+          const nodes = UNLOCK_TREE.filter(n => n.category === cat && (n.grantedBuiltins?.length ?? 0) > 0);
           const color = CATEGORY_COLORS[cat];
           const bg = CATEGORY_BG[cat];
 
