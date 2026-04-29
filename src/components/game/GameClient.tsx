@@ -184,6 +184,7 @@ export function GameClient() {
           <span className="text-neutral-500">Launches: <span className="text-neutral-300">{gameState.totalLaunches}</span></span>
           <span className="text-neutral-500">Best Alt: <span className="text-cyan-400">{fmtAlt(gameState.bestAltitude)}</span></span>
           <span className="text-neutral-500">Missions: <span className="text-green-400">{gameState.completedMissions.length}/{MISSIONS_TOTAL}</span></span>
+          <span className="text-neutral-500">Resources: <span className="text-yellow-400">🔩{gameState.resources.titanium} ⛽{gameState.resources.fuel} ⚡{gameState.resources.electronics} 📡{gameState.resources.data}</span></span>
         </div>
 
         <div className="flex-1" />

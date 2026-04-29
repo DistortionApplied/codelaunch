@@ -274,7 +274,7 @@ export function RocketVisualizer({ state, isRunning }: Props) {
 
         {/* HUD overlay — bottom */}
         <div className="absolute bottom-0 left-0 right-0 bg-neutral-950/80 border-t border-neutral-800 px-3 py-2">
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="grid grid-cols-4 gap-2 text-center">
             <div>
               <div className="text-xs text-neutral-500 uppercase tracking-wider">Altitude</div>
               <div className="text-sm font-mono font-bold text-cyan-400">{fmtAlt(state.altitude)}</div>
@@ -286,6 +286,12 @@ export function RocketVisualizer({ state, isRunning }: Props) {
             <div>
               <div className="text-xs text-neutral-500 uppercase tracking-wider">Mission Time</div>
               <div className="text-sm font-mono font-bold text-orange-400">{fmtTime(state.missionTime)}</div>
+            </div>
+            <div>
+              <div className="text-xs text-neutral-500 uppercase tracking-wider">Fuel</div>
+              <div className="text-sm font-mono font-bold text-green-400">
+                {(state.stage === 1 ? state.fuelStage1 : state.fuelStage2).toFixed(2)}
+              </div>
             </div>
           </div>
         </div>
@@ -301,8 +307,8 @@ export function RocketVisualizer({ state, isRunning }: Props) {
       <div className="grid grid-cols-4 gap-0 border-t border-neutral-800 text-center">
         <TelCard label="Throttle"  value={`${(state.throttle * 100).toFixed(0)}%`}  color="text-orange-300" />
         <TelCard label="Pitch"     value={`${state.pitch.toFixed(1)}°`}              color="text-blue-300" />
-        <TelCard label="Stage"     value={`S${state.stage}`}                         color="text-purple-300" />
         <TelCard label="Apoapsis"  value={fmtAlt(state.apoapsis)}                    color="text-green-300" />
+        <TelCard label="Periapsis" value={fmtAlt(state.periapsis)}                   color="text-cyan-300" />
       </div>
     </div>
   );

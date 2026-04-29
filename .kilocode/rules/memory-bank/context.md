@@ -16,6 +16,8 @@ The project is now a complete coding-based video game inspired by "The Farmer Wa
 - [x] Animated rocket visualization with real-time telemetry
 - [x] Script runner that orchestrates lex/parse/execute/simulate pipeline
 - [x] TypeScript strict mode passing, ESLint clean, production build succeeds
+- [x] Enhanced UI telemetry: added fuel levels to HUD and periapsis to telemetry row
+- [x] Added resource display to main header for better visibility
 
 ## Architecture
 
@@ -82,3 +84,4 @@ src/
 | Date | Changes |
 |------|---------|
 | 2026-04-29 | Complete game implemented from scratch: scripting language, rocket physics, UI, progression |
+| 2026-04-29 | UI improvements: added fuel levels to rocket HUD, periapsis to telemetry, resources to main header for better player visibility |
