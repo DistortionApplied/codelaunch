@@ -28,12 +28,16 @@ export class RuntimeError extends Error {
 
 // ─── Built-in functions available from the start ─────────────
 const ALWAYS_AVAILABLE = new Set([
+  // Standard language builtins
   "print", "str", "int", "float", "len", "range",
   "abs", "min", "max", "round",
+  // Core launch functions — always available so players can run their first launch
+  "ignite_engines", "release_clamps", "wait",
 ]);
 
 // ─── Unlockable built-ins ────────────────────────────────────
-// Maps builtin name → required unlock ID
+// Maps builtin name → required unlock ID.
+// NOTE: Functions listed in ALWAYS_AVAILABLE bypass this check entirely.
 export const UNLOCK_REQUIREMENTS: Record<string, string> = {
   get_altitude:     "sensor_altimeter",
   get_velocity:     "sensor_velocity",
@@ -49,13 +53,10 @@ export const UNLOCK_REQUIREMENTS: Record<string, string> = {
   is_max_q:         "sensor_max_q",
   set_throttle:     "ctrl_throttle",
   set_pitch:        "ctrl_gimbal",
-  ignite_engines:   "ctrl_ignition",
-  release_clamps:   "ctrl_release",
   stage_separation: "staging_separation",
   ignite_stage2:    "staging_upper_stage",
   deploy_fairing:   "staging_fairing",
   circularize:      "guidance_auto_circularize",
-  wait:             "ctrl_wait",
 };
 
 // ─── Public API ──────────────────────────────────────────────

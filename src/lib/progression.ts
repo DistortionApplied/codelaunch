@@ -104,22 +104,22 @@ export const UNLOCK_TREE: UnlockNode[] = [
   {
     id: "ctrl_ignition",
     name: "Engine Control Unit",
-    description: "Unlocks ignite_engines() — start the main engine.",
+    description: "ignite_engines() is always available — no unlock needed. This upgrade improves ignition diagnostics.",
     cost: { titanium: 20, electronics: 15 },
     requires: [],
     unlocked: false,
     category: "control",
-    grantedBuiltins: ["ignite_engines"],
+    grantedBuiltins: [],
   },
   {
     id: "ctrl_release",
     name: "Hold-Down Release System",
-    description: "Unlocks release_clamps() — release the launch hold-down arms.",
+    description: "release_clamps() and wait() are always available — no unlock needed. This upgrade improves clamp telemetry.",
     cost: { titanium: 30 },
     requires: ["ctrl_ignition"],
     unlocked: false,
     category: "control",
-    grantedBuiltins: ["release_clamps"],
+    grantedBuiltins: [],
   },
   {
     id: "ctrl_throttle",
@@ -144,12 +144,12 @@ export const UNLOCK_TREE: UnlockNode[] = [
   {
     id: "ctrl_wait",
     name: "Timer Module",
-    description: "Unlocks wait(seconds) — pause script execution while simulation continues.",
+    description: "wait(seconds) is always available — no unlock needed. Upgrade for extended wait precision.",
     cost: { electronics: 10 },
     requires: [],
     unlocked: false,
     category: "control",
-    grantedBuiltins: ["wait"],
+    grantedBuiltins: [],
   },
 
   // ── Staging ───────────────────────────────────────────────
@@ -158,7 +158,7 @@ export const UNLOCK_TREE: UnlockNode[] = [
     name: "Stage 1 Separation",
     description: "Unlocks stage_separation() — jettison spent first stage.",
     cost: { titanium: 60, electronics: 20 },
-    requires: ["ctrl_release", "sensor_altimeter"],
+    requires: ["ctrl_throttle", "sensor_altimeter"],
     unlocked: false,
     category: "staging",
     grantedBuiltins: ["stage_separation"],
@@ -391,34 +391,37 @@ export function checkMissions(
 
 // ─── Default starter code ────────────────────────────────────
 
-export const DEFAULT_CODE = `# Welcome to Rocket Launch Programmer!
-# Your goal: write a script to get to orbit.
-# 
-# Available functions (more unlock as you progress):
-#   print(msg)         - output a message
-#   ignite_engines()   - start the engine
+export const DEFAULT_CODE = `# Welcome to Orbital Coder!
+# Your goal: write a script to get the rocket to orbit.
+#
+# These functions are always available:
+#   print(msg)         - output a message to the log
+#   ignite_engines()   - start the main engine
 #   release_clamps()   - release hold-down arms (liftoff!)
 #   wait(seconds)      - pause while simulation continues
 #
-# Unlock sensors and controls in the UPGRADES panel to
-# access more functions like set_throttle(), set_pitch(),
-# get_altitude(), stage_separation(), and more.
+# Unlock more functions in the UPGRADES panel:
+#   set_throttle(0-1)  - control thrust level
+#   set_pitch(0-90)    - steer the rocket
+#   get_altitude()     - read current altitude (meters)
+#   stage_separation() - jettison stage 1
+#   ... and many more!
 
 print("Initiating launch sequence...")
 
 # Step 1: Ignite the engines
 ignite_engines()
 
-# Step 2: Wait for engine to build up thrust
+# Step 2: Wait for engine to spool up
 wait(3)
 
-# Step 3: Release hold-down clamps
+# Step 3: Release hold-down clamps — liftoff!
 release_clamps()
 
-print("Liftoff!")
+print("Liftoff! Climbing...")
 
-# Wait for the rocket to climb...
+# Wait while the rocket climbs
 wait(30)
 
-print("Current mission time: " + str(get_mission_time()) + " seconds")
+print("Still going up!")
 `;

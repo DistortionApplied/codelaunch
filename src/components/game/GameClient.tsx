@@ -40,10 +40,12 @@ export function GameClient() {
     return node.grantedBuiltins ?? [];
   });
 
-  // Also add always-unlocked functions that have unlock requirements
-  // (e.g., get_mission_time requires sensor_mission_clock)
+  // Build full list: always-available rocket functions + unlocked ones
   const unlockedIds = getUnlockedIds(gameState);
   const allAvailableFunctions = [
+    // Always available rocket control functions
+    "ignite_engines", "release_clamps", "wait",
+    // Functions unlocked via the upgrade tree
     ...Object.keys(UNLOCK_REQUIREMENTS).filter(fn => unlockedIds.has(UNLOCK_REQUIREMENTS[fn])),
   ];
 

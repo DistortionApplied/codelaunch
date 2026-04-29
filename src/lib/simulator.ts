@@ -207,8 +207,8 @@ export function stepSimulation(state: RocketState, dt: number): RocketState {
 
   // ── Failure conditions ────────────────────────────────────
   if (!s.inOrbit && !s.failed) {
-    // Hit the ground while moving
-    if (s.altitude <= 0 && s.phase !== "pre_launch" && s.missionTime > 1) {
+    // Hit the ground while airborne (not on the pad pre-liftoff)
+    if (s.altitude <= 0 && s.phase !== "pre_launch" && s.phase !== "ignition" && s.missionTime > 2) {
       s.failed = true;
       s.phase = "failed";
       s.failReason = "Rocket impacted the ground.";
@@ -257,7 +257,12 @@ export function applyCommand(state: RocketState, cmd: RocketCommand): RocketStat
       break;
 
     case "release_clamps":
-      if (s.phase === "ignition") {
+      if (s.phase === "ignition" || s.phase === "pre_launch") {
+        // Auto-ignite if somehow called before ignite_engines
+        if (s.phase === "pre_launch") {
+          s.phase = "ignition";
+          s.throttle = 0.8;
+        }
         s.phase = "liftoff";
         s.throttle = 1.0;
         addEvent(s, s.missionTime, "Hold-down clamps released. LIFTOFF!", "success");
