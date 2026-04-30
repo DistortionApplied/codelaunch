@@ -18,7 +18,7 @@ import { getInitialState } from "@/lib/simulator";
 import { UNLOCK_REQUIREMENTS } from "@/lib/interpreter";
 
 // Playback speed: snapshots per frame
-const PLAYBACK_INTERVAL_MS = 40; // ~25 fps
+const PLAYBACK_INTERVAL_MS = 100; // ~10 fps - reduced for performance
 
 type SidePanel = "upgrades" | "missions" | "reference";
 
