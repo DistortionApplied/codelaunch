@@ -227,12 +227,19 @@ export function RocketVisualizer({ state, isRunning }: Props) {
             {/* Stage 2 (upper stage, always shown) */}
             {state.stage === 2 && (
               <g>
-                {/* Payload fairing already jettisoned — just payload */}
-                <rect x="-1.5" y="-8" width="3" height="3" fill="#4b5563" rx="0.3" />
+                {/* Payload fairing (if not yet deployed) */}
+                {showFairing && (
+                  <g>
+                    <path d="M -1.8,-5 L 0,-11 L 1.8,-5 Z" fill="#6b7280" />
+                    <path d="M 0,-11 L 1.8,-5 L 0,-5 Z" fill="#4b5563" />
+                  </g>
+                )}
+                {/* Payload */}
+                <rect x="-1.5" y={showFairing ? "-11" : "-8"} width="3" height="3" fill="#4b5563" rx="0.3" />
                 {/* Upper stage body */}
-                <rect x="-1.8" y="-5" width="3.6" height="5" fill="#1e40af" rx="0.2" />
+                <rect x="-1.8" y={showFairing ? "-8" : "-5"} width="3.6" height={showFairing ? "8" : "5"} fill="#1e40af" rx="0.2" />
                 {/* Engine nozzle */}
-                <path d="M -1,0 L -1.8,2.5 L 1.8,2.5 L 1,0 Z" fill="#374151" />
+                <path d={`M -1,${showFairing ? "3" : "0"} L -1.8,${showFairing ? "5.5" : "2.5"} L 1.8,${showFairing ? "5.5" : "2.5"} L 1,${showFairing ? "3" : "0"} Z`} fill="#374151" />
               </g>
             )}
 

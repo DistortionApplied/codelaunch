@@ -302,7 +302,7 @@ export function applyCommand(state: RocketState, cmd: RocketCommand): RocketStat
         // Remove stage 1 mass
         s.mass = s.mass - STAGE1.dryMass - STAGE1.propellantMass * s.fuelStage1;
         s.mass = Math.max(s.mass, STAGE2.dryMass + STAGE2.propellantMass + PAYLOAD_MASS + FAIRING_MASS);
-        addEvent(s, s.missionTime, "Stage 1 separation confirmed.", "info");
+        addEvent(s, s.missionTime, "Stage 1 separation confirmed. Call ignite_stage2() to start the upper stage.", "info");
       } else if (s.stage === 1) {
         addEvent(s, s.missionTime, "WARNING: Stage separation attempted too low!", "warning");
       }

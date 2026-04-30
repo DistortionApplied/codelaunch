@@ -21,6 +21,7 @@ The project is now a complete coding-based video game inspired by "The Farmer Wa
 - [x] Adjusted Stage 1 propellant mass to 236,000 kg for realistic ~180s burn time, allowing proper staging above 30 km
 - [x] Improved rocket visualization: added rotation based on pitch angle, dynamic apoapsis/periapsis lines for accurate orbital representation
 - [x] Fixed rocket positioning to start correctly on launch pad with hold-down arms until liftoff
+- [x] Fixed stage 2 visual to show payload fairing until deployed, maintaining mass/visual consistency
 
 ## Architecture
 
@@ -91,3 +92,4 @@ src/
 | 2026-04-29 | Fuel realism fix: increased Stage 1 propellant to 236,000 kg for ~180s burn time, enabling staging above 30 km without fuel exhaustion warnings |
 | 2026-04-30 | Visualization improvements: rocket now rotates with pitch angle, added dynamic apoapsis/periapsis lines to accurately represent orbital telemetry |
 | 2026-04-30 | Launch pad realism: fixed rocket positioning to start on pad with hold-down arms visible until liftoff |
+| 2026-04-30 | Visual consistency fix: stage 2 rocket now shows fairing when present, matching physics mass calculations |
