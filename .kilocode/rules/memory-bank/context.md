@@ -101,3 +101,4 @@ src/
 | 2026-04-30 | Visual consistency fix: stage 2 rocket now shows fairing when present, matching physics mass calculations |
 | 2026-04-30 | Code debugging feature: added line highlighting in editor to show currently executing line during playback |
 | 2026-04-30 | Performance fixes: optimized simulation and playback speeds to prevent page unresponsiveness during long scripts |
+| 2026-04-30 | Fixed mission completion logging and visualizer inaccuracies: mission completions now show in Mission Log as events, improved apoapsis/periapsis visualization with labels, better rocket orientation
