@@ -19,6 +19,7 @@ interface Props {
   onChange: (code: string) => void;
   disabled?: boolean;
   unlockedFunctions: string[];
+  highlightedLine?: number | null;
 }
 
 const LINE_HEIGHT = 21;   // px — matches font-size 13px with tight leading
@@ -28,7 +29,7 @@ const GUTTER_W    = 44;   // px width of line number column
 const FONT        = '"Geist Mono", "Fira Mono", "Cascadia Code", Consolas, monospace';
 const FONT_SIZE   = 13;   // px
 
-export function CodeEditor({ value, onChange, disabled, unlockedFunctions }: Props) {
+export function CodeEditor({ value, onChange, disabled, unlockedFunctions, highlightedLine }: Props) {
   const textareaRef  = useRef<HTMLTextAreaElement>(null);
   const gutterRef    = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -157,7 +158,7 @@ export function CodeEditor({ value, onChange, disabled, unlockedFunctions }: Pro
                   lineHeight:  `${LINE_HEIGHT}px`,
                   paddingRight: 8,
                   textAlign:   "right",
-                  color:       "#525252",  // neutral-600
+                  color:       i + 1 === highlightedLine ? "#f59e0b" : "#525252",  // orange-400 if highlighted
                 }}
               >
                 {i + 1}

@@ -64,9 +64,9 @@ export class Parser {
     if (t.kind === "WHILE") return this.parseWhile();
     if (t.kind === "FOR") return this.parseFor();
     if (t.kind === "RETURN") return this.parseReturn();
-    if (t.kind === "BREAK") { this.advance(); this.skipNewlines(); return { kind: "break" } as BreakNode; }
-    if (t.kind === "CONTINUE") { this.advance(); this.skipNewlines(); return { kind: "continue" } as ContinueNode; }
-    if (t.kind === "PASS") { this.advance(); this.skipNewlines(); return { kind: "null" } as NullNode; }
+    if (t.kind === "BREAK") { const tok = this.advance(); this.skipNewlines(); return { kind: "break", line: tok.line } as BreakNode; }
+    if (t.kind === "CONTINUE") { const tok = this.advance(); this.skipNewlines(); return { kind: "continue", line: tok.line } as ContinueNode; }
+    if (t.kind === "PASS") { this.advance(); this.skipNewlines(); return { kind: "null", line: t.line } as NullNode; }
 
     // Assignment or expression statement
     return this.parseExpressionStatement();
@@ -90,21 +90,21 @@ export class Parser {
       }
 
       if (opTok.kind === "PLUS_ASSIGN") {
-        const rhs: BinaryOpNode = { kind: "binop", op: "+", left: { kind: "identifier", name } as IdentifierNode, right: value };
-        return { kind: "assign", name, value: rhs } as AssignNode;
+        const rhs: BinaryOpNode = { kind: "binop", op: "+", left: { kind: "identifier", name, line: opTok.line } as IdentifierNode, right: value, line: opTok.line };
+        return { kind: "assign", name, value: rhs, line: opTok.line } as AssignNode;
       } else if (opTok.kind === "MINUS_ASSIGN") {
-        const rhs: BinaryOpNode = { kind: "binop", op: "-", left: { kind: "identifier", name } as IdentifierNode, right: value };
-        return { kind: "assign", name, value: rhs } as AssignNode;
+        const rhs: BinaryOpNode = { kind: "binop", op: "-", left: { kind: "identifier", name, line: opTok.line } as IdentifierNode, right: value, line: opTok.line };
+        return { kind: "assign", name, value: rhs, line: opTok.line } as AssignNode;
       }
-      return { kind: "assign", name, value } as AssignNode;
+      return { kind: "assign", name, value, line: opTok.line } as AssignNode;
     }
 
     this.skipNewlines();
-    return { kind: "exprstmt", expr } as ExpressionStatementNode;
+    return { kind: "exprstmt", expr, line: expr.line } as ExpressionStatementNode;
   }
 
   private parseFunctionDef(): FunctionDefNode {
-    this.expect("DEF");
+    const defTok = this.expect("DEF");
     const name = this.expect("IDENTIFIER").value;
     this.expect("LPAREN");
     const params: string[] = [];
@@ -116,11 +116,11 @@ export class Parser {
     this.expect("COLON");
     this.skipNewlines();
     const body = this.parseBlock();
-    return { kind: "funcdef", name, params, body };
+    return { kind: "funcdef", name, params, body, line: defTok.line };
   }
 
   private parseIf(): IfNode {
-    this.expect("IF");
+    const ifTok = this.expect("IF");
     const condition = this.parseExpression();
     this.expect("COLON");
     this.skipNewlines();
@@ -145,38 +145,38 @@ export class Parser {
       elseBody = this.parseBlock();
     }
 
-    return { kind: "if", condition, then: thenBody, elseIf, else: elseBody };
+    return { kind: "if", condition, then: thenBody, elseIf, else: elseBody, line: ifTok.line };
   }
 
   private parseWhile(): WhileNode {
-    this.expect("WHILE");
+    const whileTok = this.expect("WHILE");
     const condition = this.parseExpression();
     this.expect("COLON");
     this.skipNewlines();
     const body = this.parseBlock();
-    return { kind: "while", condition, body };
+    return { kind: "while", condition, body, line: whileTok.line };
   }
 
   private parseFor(): ForNode {
-    this.expect("FOR");
+    const forTok = this.expect("FOR");
     const name = this.expect("IDENTIFIER").value;
     this.expect("IN");
     const iter = this.parseExpression();
     this.expect("COLON");
     this.skipNewlines();
     const body = this.parseBlock();
-    return { kind: "for", name, iter, body };
+    return { kind: "for", name, iter, body, line: forTok.line };
   }
 
   private parseReturn(): ReturnNode {
-    this.expect("RETURN");
+    const retTok = this.expect("RETURN");
     if (this.match("NEWLINE") || this.match("EOF")) {
       this.skipNewlines();
-      return { kind: "return" };
+      return { kind: "return", line: retTok.line };
     }
     const value = this.parseExpression();
     this.skipNewlines();
-    return { kind: "return", value };
+    return { kind: "return", value, line: retTok.line };
   }
 
   private parseBlock(): ASTNode[] {
@@ -202,7 +202,7 @@ export class Parser {
     while (this.match("OR")) {
       this.advance();
       const right = this.parseAnd();
-      left = { kind: "binop", op: "or", left, right } as BinaryOpNode;
+      left = { kind: "binop", op: "or", left, right, line: left.line } as BinaryOpNode;
     }
     return left;
   }
@@ -212,7 +212,7 @@ export class Parser {
     while (this.match("AND")) {
       this.advance();
       const right = this.parseNot();
-      left = { kind: "binop", op: "and", left, right } as BinaryOpNode;
+      left = { kind: "binop", op: "and", left, right, line: left.line } as BinaryOpNode;
     }
     return left;
   }
@@ -221,7 +221,7 @@ export class Parser {
     if (this.match("NOT")) {
       this.advance();
       const operand = this.parseNot();
-      return { kind: "unop", op: "not", operand } as UnaryOpNode;
+      return { kind: "unop", op: "not", operand, line: operand.line } as UnaryOpNode;
     }
     return this.parseComparison();
   }
@@ -231,7 +231,7 @@ export class Parser {
     while (this.match("EQ", "NEQ", "LT", "GT", "LTE", "GTE")) {
       const op = this.advance().value;
       const right = this.parseAddSub();
-      left = { kind: "binop", op, left, right } as BinaryOpNode;
+      left = { kind: "binop", op, left, right, line: left.line } as BinaryOpNode;
     }
     return left;
   }
@@ -241,7 +241,7 @@ export class Parser {
     while (this.match("PLUS", "MINUS")) {
       const op = this.advance().value;
       const right = this.parseMulDiv();
-      left = { kind: "binop", op, left, right } as BinaryOpNode;
+      left = { kind: "binop", op, left, right, line: left.line } as BinaryOpNode;
     }
     return left;
   }
@@ -251,7 +251,7 @@ export class Parser {
     while (this.match("STAR", "SLASH", "PERCENT")) {
       const op = this.advance().value;
       const right = this.parseUnary();
-      left = { kind: "binop", op, left, right } as BinaryOpNode;
+      left = { kind: "binop", op, left, right, line: left.line } as BinaryOpNode;
     }
     return left;
   }
@@ -260,7 +260,7 @@ export class Parser {
     if (this.match("MINUS")) {
       this.advance();
       const operand = this.parsePower();
-      return { kind: "unop", op: "-", operand } as UnaryOpNode;
+      return { kind: "unop", op: "-", operand, line: operand.line } as UnaryOpNode;
     }
     return this.parsePower();
   }
@@ -270,7 +270,7 @@ export class Parser {
     if (this.match("POWER")) {
       this.advance();
       const exp = this.parseUnary(); // right-assoc
-      return { kind: "binop", op: "**", left: base, right: exp } as BinaryOpNode;
+      return { kind: "binop", op: "**", left: base, right: exp, line: base.line } as BinaryOpNode;
     }
     return base;
   }
@@ -279,14 +279,16 @@ export class Parser {
     let expr = this.parsePrimary();
 
     while (true) {
-      if (this.match("LBRACKET")) {
-        this.advance();
-        const idx = this.parseExpression();
-        this.expect("RBRACKET");
-        expr = { kind: "index", obj: expr, idx } as IndexNode;
-      } else {
-        break;
+    if (this.match("LBRACKET")) {
+      const lbracketTok = this.advance();
+      const items: ASTNode[] = [];
+      while (!this.match("RBRACKET")) {
+        items.push(this.parseExpression());
+        if (this.match("COMMA")) this.advance();
       }
+      this.expect("RBRACKET");
+      return { kind: "list", items, line: lbracketTok.line } as ListNode;
+    }
     }
     return expr;
   }
@@ -296,22 +298,22 @@ export class Parser {
 
     if (t.kind === "NUMBER") {
       this.advance();
-      return { kind: "number", value: parseFloat(t.value) } as NumberNode;
+      return { kind: "number", value: parseFloat(t.value), line: t.line } as NumberNode;
     }
 
     if (t.kind === "STRING") {
       this.advance();
-      return { kind: "string", value: t.value } as StringNode;
+      return { kind: "string", value: t.value, line: t.line } as StringNode;
     }
 
     if (t.kind === "BOOL") {
       this.advance();
-      return { kind: "bool", value: t.value === "True" } as BoolNode;
+      return { kind: "bool", value: t.value === "True", line: t.line } as BoolNode;
     }
 
     if (t.kind === "NULL") {
       this.advance();
-      return { kind: "null" } as NullNode;
+      return { kind: "null", line: t.line } as NullNode;
     }
 
     if (t.kind === "LBRACKET") {
@@ -345,7 +347,7 @@ export class Parser {
         this.expect("RPAREN");
         return { kind: "call", name: t.value, args } as FunctionCallNode;
       }
-      return { kind: "identifier", name: t.value } as IdentifierNode;
+      return { kind: "identifier", name: t.value, line: t.line } as IdentifierNode;
     }
 
     throw new ParseError(`Unexpected token: ${t.kind} ('${t.value}')`, t.line);

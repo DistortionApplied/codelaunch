@@ -244,6 +244,7 @@ export function GameClient() {
               onChange={handleCodeChange}
               disabled={isRunning}
               unlockedFunctions={allAvailableFunctions}
+              highlightedLine={isRunning ? rocketState.currentLine : null}
             />
           </div>
 

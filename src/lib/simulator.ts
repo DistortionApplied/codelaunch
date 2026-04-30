@@ -75,12 +75,12 @@ const FAIRING_MASS  = 1_000;  // kg  (jettisoned above atmosphere)
 // ─── Simulation step ─────────────────────────────────────────
 
 /** Advances the simulation by `dt` seconds using current throttle/pitch */
-export function stepSimulation(state: RocketState, dt: number): RocketState {
+export function stepSimulation(state: RocketState, dt: number, ctx?: { currentLine?: number }): RocketState {
   if (state.failed || state.inOrbit || state.phase === "idle" || state.phase === "pre_launch") {
-    return { ...state, missionTime: state.missionTime + (state.phase === "idle" ? 0 : 0) };
+    return { ...state, missionTime: state.missionTime + (state.phase === "idle" ? 0 : 0), currentLine: ctx?.currentLine };
   }
 
-  const s = { ...state };
+  const s = { ...state, currentLine: ctx?.currentLine };
   s.missionTime += dt;
 
   // ── Atmospheric density (simplified exponential model) ───
@@ -346,11 +346,11 @@ export function applyCommand(state: RocketState, cmd: RocketCommand): RocketStat
 }
 
 /** Run simulation for a given number of seconds (e.g., for "wait" commands) */
-export function simulateFor(state: RocketState, seconds: number, dtStep = 0.5): RocketState {
+export function simulateFor(state: RocketState, seconds: number, dtStep = 0.5, ctx?: { currentLine?: number }): RocketState {
   let s = state;
   const steps = Math.ceil(seconds / dtStep);
   for (let i = 0; i < steps; i++) {
-    s = stepSimulation(s, dtStep);
+    s = stepSimulation(s, dtStep, ctx);
     if (s.failed || s.inOrbit) break;
   }
   return s;

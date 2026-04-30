@@ -39,6 +39,7 @@ export interface RocketState {
   failed: boolean;
   failReason?: string;
   events: LaunchEvent[];
+  currentLine?: number;    // line number currently executing
 }
 
 export interface LaunchEvent {
@@ -60,6 +61,7 @@ export interface ScriptContext {
   errors: string[];
   returnValue?: ScriptValue;
   callStack: number;   // depth for recursion guard
+  currentLine?: number;
 }
 
 export type ScriptFunction = {
@@ -103,25 +105,25 @@ export type ASTNode =
   | ContinueNode
   | ExpressionStatementNode;
 
-export interface AssignNode { kind: "assign"; name: string; value: ASTNode }
-export interface FunctionDefNode { kind: "funcdef"; name: string; params: string[]; body: ASTNode[] }
-export interface FunctionCallNode { kind: "call"; name: string; args: ASTNode[] }
-export interface ReturnNode { kind: "return"; value?: ASTNode }
-export interface IfNode { kind: "if"; condition: ASTNode; then: ASTNode[]; elseIf?: Array<{condition: ASTNode; body: ASTNode[]}>; else?: ASTNode[] }
-export interface WhileNode { kind: "while"; condition: ASTNode; body: ASTNode[] }
-export interface ForNode { kind: "for"; name: string; iter: ASTNode; body: ASTNode[] }
-export interface BinaryOpNode { kind: "binop"; op: string; left: ASTNode; right: ASTNode }
-export interface UnaryOpNode { kind: "unop"; op: string; operand: ASTNode }
-export interface NumberNode { kind: "number"; value: number }
-export interface StringNode { kind: "string"; value: string }
-export interface BoolNode { kind: "bool"; value: boolean }
-export interface NullNode { kind: "null" }
-export interface IdentifierNode { kind: "identifier"; name: string }
-export interface ListNode { kind: "list"; items: ASTNode[] }
-export interface IndexNode { kind: "index"; obj: ASTNode; idx: ASTNode }
-export interface BreakNode { kind: "break" }
-export interface ContinueNode { kind: "continue" }
-export interface ExpressionStatementNode { kind: "exprstmt"; expr: ASTNode }
+export interface AssignNode { kind: "assign"; name: string; value: ASTNode; line: number }
+export interface FunctionDefNode { kind: "funcdef"; name: string; params: string[]; body: ASTNode[]; line: number }
+export interface FunctionCallNode { kind: "call"; name: string; args: ASTNode[]; line: number }
+export interface ReturnNode { kind: "return"; value?: ASTNode; line: number }
+export interface IfNode { kind: "if"; condition: ASTNode; then: ASTNode[]; elseIf?: Array<{condition: ASTNode; body: ASTNode[]}>; else?: ASTNode[]; line: number }
+export interface WhileNode { kind: "while"; condition: ASTNode; body: ASTNode[]; line: number }
+export interface ForNode { kind: "for"; name: string; iter: ASTNode; body: ASTNode[]; line: number }
+export interface BinaryOpNode { kind: "binop"; op: string; left: ASTNode; right: ASTNode; line: number }
+export interface UnaryOpNode { kind: "unop"; op: string; operand: ASTNode; line: number }
+export interface NumberNode { kind: "number"; value: number; line: number }
+export interface StringNode { kind: "string"; value: string; line: number }
+export interface BoolNode { kind: "bool"; value: boolean; line: number }
+export interface NullNode { kind: "null"; line: number }
+export interface IdentifierNode { kind: "identifier"; name: string; line: number }
+export interface ListNode { kind: "list"; items: ASTNode[]; line: number }
+export interface IndexNode { kind: "index"; obj: ASTNode; idx: ASTNode; line: number }
+export interface BreakNode { kind: "break"; line: number }
+export interface ContinueNode { kind: "continue"; line: number }
+export interface ExpressionStatementNode { kind: "exprstmt"; expr: ASTNode; line: number }
 
 // ─── Progression / Unlocks ───────────────────────────────────
 

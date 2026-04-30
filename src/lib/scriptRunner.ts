@@ -90,7 +90,7 @@ export function runScript(code: string, gameState: GameState): RunResult {
         const secs = Math.min(cmd.seconds, MAX_SIM_SECONDS - totalSimSeconds);
         const steps = Math.ceil(secs / WAIT_DT);
         for (let i = 0; i < steps; i++) {
-          rocket = stepSimulation(rocket, WAIT_DT);
+          rocket = stepSimulation(rocket, WAIT_DT, ctx);
           snapshots.push({ ...rocket });
           totalSimSeconds += WAIT_DT;
           if (rocket.failed || rocket.inOrbit || totalSimSeconds > MAX_SIM_SECONDS) break;
@@ -138,7 +138,7 @@ export function runScript(code: string, gameState: GameState): RunResult {
   // the rocket coast to apoapsis, fall back, or reach orbit.
   if (!rocket.failed && !rocket.inOrbit && rocket.phase !== "pre_launch" && rocket.phase !== "ignition") {
     for (let i = 0; i < POST_SCRIPT_MAX; i++) {
-      rocket = stepSimulation(rocket, POST_SCRIPT_DT);
+      rocket = stepSimulation(rocket, POST_SCRIPT_DT, ctx);
       snapshots.push({ ...rocket });
       if (rocket.failed || rocket.inOrbit) break;
       // Stop coasting once the rocket starts falling back significantly

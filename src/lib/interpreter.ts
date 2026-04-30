@@ -97,6 +97,7 @@ function evalNode(
   unlocked: Set<string>,
   iter: { count: number },
 ): EvalResult {
+  ctx.currentLine = node.line;
   iter.count++;
   if (iter.count > MAX_ITERATIONS) {
     throw new RuntimeError("Script exceeded maximum iterations (infinite loop?)");
