@@ -279,16 +279,14 @@ export class Parser {
     let expr = this.parsePrimary();
 
     while (true) {
-    if (this.match("LBRACKET")) {
-      const lbracketTok = this.advance();
-      const items: ASTNode[] = [];
-      while (!this.match("RBRACKET")) {
-        items.push(this.parseExpression());
-        if (this.match("COMMA")) this.advance();
+      if (this.match("LBRACKET")) {
+        const lbracketTok = this.advance();
+        const idx = this.parseExpression();
+        this.expect("RBRACKET");
+        expr = { kind: "index", obj: expr, idx, line: lbracketTok.line } as IndexNode;
+      } else {
+        break;
       }
-      this.expect("RBRACKET");
-      return { kind: "list", items, line: lbracketTok.line } as ListNode;
-    }
     }
     return expr;
   }
@@ -317,14 +315,14 @@ export class Parser {
     }
 
     if (t.kind === "LBRACKET") {
-      this.advance();
+      const lbracketTok = this.advance();
       const items: ASTNode[] = [];
       while (!this.match("RBRACKET")) {
         items.push(this.parseExpression());
         if (this.match("COMMA")) this.advance();
       }
       this.expect("RBRACKET");
-      return { kind: "list", items } as ListNode;
+      return { kind: "list", items, line: lbracketTok.line } as ListNode;
     }
 
     if (t.kind === "LPAREN") {
@@ -335,7 +333,7 @@ export class Parser {
     }
 
     if (t.kind === "IDENTIFIER") {
-      this.advance();
+      const idTok = this.advance();
       // Function call?
       if (this.match("LPAREN")) {
         this.advance();
@@ -345,9 +343,9 @@ export class Parser {
           if (this.match("COMMA")) this.advance();
         }
         this.expect("RPAREN");
-        return { kind: "call", name: t.value, args } as FunctionCallNode;
+        return { kind: "call", name: idTok.value, args, line: idTok.line } as FunctionCallNode;
       }
-      return { kind: "identifier", name: t.value, line: t.line } as IdentifierNode;
+      return { kind: "identifier", name: idTok.value, line: idTok.line } as IdentifierNode;
     }
 
     throw new ParseError(`Unexpected token: ${t.kind} ('${t.value}')`, t.line);
