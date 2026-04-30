@@ -19,7 +19,7 @@ interface Props {
   onChange: (code: string) => void;
   disabled?: boolean;
   unlockedFunctions: string[];
-  highlightedLine?: number | null;
+  highlightedLine?: number;
 }
 
 const LINE_HEIGHT = 21;   // px — matches font-size 13px with tight leading
@@ -158,7 +158,7 @@ export function CodeEditor({ value, onChange, disabled, unlockedFunctions, highl
                   lineHeight:  `${LINE_HEIGHT}px`,
                   paddingRight: 8,
                   textAlign:   "right",
-                  color:       i + 1 === highlightedLine ? "#f59e0b" : "#525252",  // orange-400 if highlighted
+                  color:       highlightedLine && i + 1 === highlightedLine ? "#f59e0b" : "#525252",  // orange-400 if highlighted
                 }}
               >
                 {i + 1}
