@@ -123,14 +123,25 @@ export function stepSimulation(state: RocketState, dt: number, ctx?: { currentLi
     const fuelConsumed = massFlow * dt;
     const propellantAvail = STAGE1.propellantMass * s.fuelStage1;
     const actualConsumed = Math.min(fuelConsumed, propellantAvail);
+    const wasFuel = s.fuelStage1 > 0;
     s.fuelStage1 = Math.max(0, (propellantAvail - actualConsumed) / STAGE1.propellantMass);
     s.mass = Math.max(s.mass - actualConsumed, getMass(s));
-  } else if (s.fuelStage2 > 0 && s.stage === 2) {
+    if (wasFuel && s.fuelStage1 <= 0) {
+      s.throttle = 0;
+      if (s.phase !== "meco") s.phase = "meco";
+    }
+  }
+  if (s.fuelStage2 > 0 && s.stage === 2) {
     const fuelConsumed = massFlow * dt;
     const propellantAvail = STAGE2.propellantMass * s.fuelStage2;
     const actualConsumed = Math.min(fuelConsumed, propellantAvail);
+    const wasFuel = s.fuelStage2 > 0;
     s.fuelStage2 = Math.max(0, (propellantAvail - actualConsumed) / STAGE2.propellantMass);
     s.mass = Math.max(s.mass - actualConsumed, getMass(s));
+    if (wasFuel && s.fuelStage2 <= 0) {
+      s.throttle = 0;
+      if (s.phase !== "seco") s.phase = "seco";
+    }
   }
 
   // ── Pitch → angle ────────────────────────────────────────
