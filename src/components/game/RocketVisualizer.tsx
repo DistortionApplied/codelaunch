@@ -57,9 +57,10 @@ export function RocketVisualizer({ state, isRunning }: Props) {
   // Calculate rocket orientation based on pitch and velocity
   let rocketRotation = state.pitch;
   if (state.velocity > 10 && state.altitude > 1000) {
-    // During flight, orient based on velocity direction for better visual
+    // During flight, orient based on velocity direction for more realistic visual
+    // atan2(hVelocity, vVelocity) gives angle from vertical (positive upward)
     const velocityAngle = Math.atan2(state.hVelocity, state.vVelocity) * (180 / Math.PI);
-    rocketRotation = 90 - velocityAngle; // Convert to pitch angle (0 = vertical)
+    rocketRotation = velocityAngle;
   }
 
   const phaseLabel = PHASE_LABELS[state.phase];

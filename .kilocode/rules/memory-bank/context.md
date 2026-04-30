@@ -28,6 +28,11 @@ The project is now a complete coding-based video game inspired by "The Farmer Wa
 - [x] Fixed fuel mechanics: automatic throttle shutdown and phase transition when fuel depletes, preventing incorrect acceleration display
 - [x] Fixed mission completion logging: mission completions now appear as events in the Mission Log instead of just script output
 - [x] Improved rocket visualizer: enhanced apoapsis/periapsis line visibility with altitude labels, better rocket orientation based on velocity direction
+- [x] Fixed mission log duplication: removed duplicate mission completion messages from script output
+- [x] Fixed rocket orientation: rocket now correctly follows velocity vector instead of being parallel to ground
+- [x] Fixed mission completion: missions now complete based on max altitude reached during flight, not final state
+- [x] Fixed liftoff event timing: separates clamp release from actual liftoff with clearer messages
+- [x] Enabled real-time mission completion: missions complete in-game during playback as conditions are met
 
 ## Architecture
 
@@ -102,3 +107,10 @@ src/
 | 2026-04-30 | Code debugging feature: added line highlighting in editor to show currently executing line during playback |
 | 2026-04-30 | Performance fixes: optimized simulation and playback speeds to prevent page unresponsiveness during long scripts |
 | 2026-04-30 | Fixed mission completion logging and visualizer inaccuracies: mission completions now show in Mission Log as events, improved apoapsis/periapsis visualization with labels, better rocket orientation
+| 2026-04-30 | Fixed mission log duplication and rocket orientation: removed duplicate completion messages, corrected rocket to follow velocity vector properly
+| 2026-04-30 | Fixed script output duplication: print commands were being added twice in scriptRunner
+| 2026-04-30 | Fixed mission completion: missions now complete based on max altitude reached during flight
+| 2026-04-30 | Fixed liftoff event timing: separates clamp release from actual liftoff with clearer messages
+| 2026-04-30 | Enabled real-time mission completion during playback
+| 2026-04-30 | Added safety limit to while loops to prevent browser freezing from infinite loops
+| 2026-04-30 | Implemented real-time while loop execution allowing live sensor feedback during loops

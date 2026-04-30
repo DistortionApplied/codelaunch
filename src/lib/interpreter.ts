@@ -12,14 +12,15 @@ import type {
 } from "@/types/game";
 
 const MAX_ITERATIONS = 1_000_000;
+const MAX_WHILE_ITERATIONS = 1000; // More conservative for while loops to prevent browser freezing
 const MAX_CALL_DEPTH = 50;
 
 // ─── Control-flow signals ────────────────────────────────────
-class ReturnSignal { constructor(public value: ScriptValue) {} }
-class BreakSignal {}
-class ContinueSignal {}
-type ControlSignal = ReturnSignal | BreakSignal | ContinueSignal;
-type EvalResult = ScriptValue | ControlSignal;
+export class ReturnSignal { constructor(public value: ScriptValue) {} }
+export class BreakSignal {}
+export class ContinueSignal {}
+export type ControlSignal = ReturnSignal | BreakSignal | ContinueSignal;
+export type EvalResult = ScriptValue | ControlSignal;
 
 // ─── Runtime error ───────────────────────────────────────────
 export class RuntimeError extends Error {
@@ -91,7 +92,7 @@ export function execute(
 
 // ─── Core evaluator ──────────────────────────────────────────
 
-function evalNode(
+export function evalNode(
   node: ASTNode,
   ctx: ScriptContext,
   unlocked: Set<string>,
@@ -186,9 +187,11 @@ function evalNode(
     // ── While ─────────────────────────────────────────────
     case "while": {
       const w = node as WhileNode;
+      let whileIterations = 0;
       while (isTruthy(coerce(evalNode(w.condition, ctx, unlocked, iter)))) {
         iter.count++;
-        if (iter.count > MAX_ITERATIONS) throw new RuntimeError("Exceeded max iterations");
+        whileIterations++;
+        if (whileIterations > MAX_WHILE_ITERATIONS) throw new RuntimeError("While loop exceeded 1000 iterations. Use 'for i in range(n):' for bounded loops, or check your condition doesn't depend on changing sensor values.");
         const res = execBlock(w.body, ctx, unlocked, iter);
         if (res instanceof ReturnSignal) return res;
         if (res instanceof BreakSignal) break;
@@ -440,7 +443,7 @@ function coerce(v: EvalResult): ScriptValue {
   return v as ScriptValue;
 }
 
-function isTruthy(v: ScriptValue): boolean {
+export function isTruthy(v: ScriptValue): boolean {
   if (v === null || v === false || v === 0 || v === "") return false;
   if (Array.isArray(v) && v.length === 0) return false;
   return true;

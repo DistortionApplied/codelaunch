@@ -77,6 +77,9 @@ export function GameClient() {
     snapshotsRef.current = result.snapshots;
     playbackIdxRef.current = 0;
 
+    // Track max altitude during playback for real-time mission checking
+    let playbackMaxAltitude = 0;
+
     // Animate through snapshots
     animFrameRef.current = setInterval(() => {
       const idx = playbackIdxRef.current;
@@ -94,10 +97,10 @@ export function GameClient() {
         const finalState = snaps[snaps.length - 1] ?? getInitialState();
         setRocketState(finalState);
 
-        // Check missions against the LATEST gameState (ref avoids stale closure)
-        const { newCompletions, resourceReward } = checkMissions(finalState, gameStateRef.current);
+        // Any remaining mission completions (should be rare)
+        const missionCheckState = { ...finalState, altitude: result.maxAltitude };
+        const { newCompletions, resourceReward } = checkMissions(missionCheckState, gameStateRef.current);
         if (newCompletions.length > 0) {
-          // Add mission completion events to the rocket state
           const completionEvents = newCompletions.map(id => ({
             time: finalState.missionTime,
             message: `MISSION COMPLETE: ${MISSIONS.find(m => m.id === id)?.name ?? id}`,
@@ -133,7 +136,41 @@ export function GameClient() {
         return;
       }
 
-      setRocketState(snaps[idx]);
+      const currentSnap = snaps[idx];
+      playbackMaxAltitude = Math.max(playbackMaxAltitude, currentSnap.altitude);
+
+      // Check for mission completions in real-time during playback
+      const missionCheckState = { ...currentSnap, altitude: playbackMaxAltitude };
+      const { newCompletions, resourceReward } = checkMissions(missionCheckState, gameStateRef.current);
+
+      if (newCompletions.length > 0) {
+        // Add completion events and update gameState immediately
+        const completionEvents = newCompletions.map(id => ({
+          time: currentSnap.missionTime,
+          message: `MISSION COMPLETE: ${MISSIONS.find(m => m.id === id)?.name ?? id}`,
+          type: "success" as const,
+        }));
+
+        setRocketState(prev => ({
+          ...prev,
+          events: [...prev.events, ...completionEvents],
+        }));
+
+        setGameState(prev => {
+          const newResources = { ...prev.resources };
+          for (const [key, val] of Object.entries(resourceReward)) {
+            newResources[key as keyof typeof newResources] =
+              (newResources[key as keyof typeof newResources] ?? 0) + (val ?? 0);
+          }
+          return {
+            ...prev,
+            resources: newResources,
+            completedMissions: [...prev.completedMissions, ...newCompletions],
+          };
+        });
+      }
+
+      setRocketState(currentSnap);
       playbackIdxRef.current = idx + 1;
     }, PLAYBACK_INTERVAL_MS);
   }, [gameState, isRunning]);

@@ -11,8 +11,7 @@
 import { lex } from "./lexer";
 import { parse } from "./parser";
 import { ParseError } from "./parser";
-import { execute, createContext, RuntimeError } from "./interpreter";
-import {
+import { execute, createContext, RuntimeError, isTruthy, ReturnSignal, BreakSignal, evalNode } from "./interpreter";import {
   getInitialState,
   applyCommand,
   stepSimulation,
@@ -25,6 +24,7 @@ export interface RunResult {
   errors: string[];
   finalState: RocketState;
   snapshots: RocketState[];
+  maxAltitude: number;
 }
 
 // Max real simulated seconds to prevent infinite loops in scripts
@@ -40,6 +40,7 @@ export function runScript(code: string, gameState: GameState): RunResult {
   const snapshots: RocketState[] = [];
 
   let rocket = getInitialState();
+  let maxAltitude = 0;
   snapshots.push({ ...rocket });
 
   // ── Tokenise ──────────────────────────────────────────────
@@ -48,7 +49,7 @@ export function runScript(code: string, gameState: GameState): RunResult {
     tokens = lex(code);
   } catch (e) {
     errors.push("Lexer error: " + String(e));
-    return { output, errors, finalState: rocket, snapshots };
+    return { output, errors, finalState: rocket, snapshots, maxAltitude };
   }
 
   // ── Parse ─────────────────────────────────────────────────
@@ -58,7 +59,7 @@ export function runScript(code: string, gameState: GameState): RunResult {
   } catch (e) {
     if (e instanceof ParseError) errors.push(e.message);
     else errors.push("Parse error: " + String(e));
-    return { output, errors, finalState: rocket, snapshots };
+    return { output, errors, finalState: rocket, snapshots, maxAltitude };
   }
 
   // ── Build interpreter context with live rocket state ──────
@@ -91,6 +92,7 @@ export function runScript(code: string, gameState: GameState): RunResult {
         const steps = Math.ceil(secs / WAIT_DT);
         for (let i = 0; i < steps; i++) {
           rocket = stepSimulation(rocket, WAIT_DT, ctx);
+          maxAltitude = Math.max(maxAltitude, rocket.altitude);
           snapshots.push({ ...rocket });
           totalSimSeconds += WAIT_DT;
           if (rocket.failed || rocket.inOrbit || totalSimSeconds > MAX_SIM_SECONDS) break;
@@ -98,8 +100,10 @@ export function runScript(code: string, gameState: GameState): RunResult {
       } else {
         rocket = applyCommand(rocket, cmd);
         snapshots.push({ ...rocket });
+        maxAltitude = Math.max(maxAltitude, rocket.altitude);
         // Advance one small physics step so the rocket state reflects the command
         rocket = stepSimulation(rocket, 0.1);
+        maxAltitude = Math.max(maxAltitude, rocket.altitude);
         snapshots.push({ ...rocket });
         totalSimSeconds += 0.1;
       }
@@ -113,17 +117,46 @@ export function runScript(code: string, gameState: GameState): RunResult {
   // Run the script in one pass; commands are flushed as the interpreter
   // pushes them. We re-run execute() for each top-level statement so we
   // can flush between statements and keep sensor reads live.
+  // Special handling for while loops to allow real-time sensor feedback.
   try {
-    // Re-implement statement-level interleaving: run one AST node at a time
-    for (const node of ast) {
+    let stmtIndex = 0;
+    while (stmtIndex < ast.length) {
       if (rocket.failed || rocket.inOrbit) break;
       if (totalSimSeconds > MAX_SIM_SECONDS) break;
 
-      // Execute just this statement
-      executeOne(node, ctx, unlocked);
+      const node = ast[stmtIndex];
 
-      // Flush any commands it emitted into the simulator
-      flushCommands();
+      if (node.kind === "while") {
+        // Handle while loop with real-time execution
+        const w = node as import("@/types/game").WhileNode;
+        let iterations = 0;
+        const MAX_WHILE_ITERATIONS = 1000;
+        const iter = { count: 0 };
+
+        while (iterations < MAX_WHILE_ITERATIONS) {
+          // Evaluate condition with current rocket state
+          const conditionResult = evalNode(w.condition, ctx, unlocked, iter);
+          if (conditionResult instanceof ReturnSignal || conditionResult instanceof BreakSignal) break;
+          if (!isTruthy(conditionResult as any)) break;
+
+          iterations++;
+          if (iterations >= MAX_WHILE_ITERATIONS) {
+            throw new RuntimeError("While loop exceeded 1000 iterations. Possible infinite loop.");
+          }
+
+          // Execute body (execute handles control flow internally)
+          execute(w.body, ctx, unlocked);
+
+          // Flush commands from this iteration
+          flushCommands();
+        }
+        stmtIndex++; // Move to next statement after while loop completes
+      } else {
+        // Execute regular statement
+        executeOne(node, ctx, unlocked);
+        flushCommands();
+        stmtIndex++;
+      }
     }
   } catch (e) {
     if (e instanceof RuntimeError) errors.push("Runtime error: " + e.message);
@@ -139,6 +172,7 @@ export function runScript(code: string, gameState: GameState): RunResult {
   if (!rocket.failed && !rocket.inOrbit && rocket.phase !== "pre_launch" && rocket.phase !== "ignition") {
     for (let i = 0; i < POST_SCRIPT_MAX; i++) {
       rocket = stepSimulation(rocket, POST_SCRIPT_DT, ctx);
+      maxAltitude = Math.max(maxAltitude, rocket.altitude);
       snapshots.push({ ...rocket });
       if (rocket.failed || rocket.inOrbit) break;
       // Stop coasting once the rocket starts falling back significantly
@@ -146,13 +180,12 @@ export function runScript(code: string, gameState: GameState): RunResult {
     }
   }
 
-  output.push(...ctx.output);
-
   return {
     output,
     errors: [...errors, ...ctx.errors],
     finalState: rocket,
     snapshots,
+    maxAltitude,
   };
 }
 

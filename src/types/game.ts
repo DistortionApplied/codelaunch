@@ -40,6 +40,7 @@ export interface RocketState {
   failReason?: string;
   events: LaunchEvent[];
   currentLine?: number;    // line number currently executing
+  liftoffAnnounced?: boolean; // whether liftoff event has been logged
 }
 
 export interface LaunchEvent {

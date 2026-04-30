@@ -246,6 +246,10 @@ export function stepSimulation(state: RocketState, dt: number, ctx?: { currentLi
   // ── Auto-phase transitions during flight ─────────────────
   // These advance the phase as altitude/conditions are met,
   // so physics always apply the right thrust during wait() blocks.
+  if (s.phase === "liftoff" && s.altitude > 50 && !s.liftoffAnnounced) {
+    addEvent(s, s.missionTime, "Rocket has cleared the launch pad!", "success");
+    s.liftoffAnnounced = true;
+  }
   if (s.phase === "liftoff" && s.altitude > 500) {
     s.phase = "gravity_turn";
   }
@@ -288,7 +292,7 @@ export function applyCommand(state: RocketState, cmd: RocketCommand): RocketStat
         }
         s.phase = "liftoff";
         s.throttle = 1.0;
-        addEvent(s, s.missionTime, "Hold-down clamps released. LIFTOFF!", "success");
+        addEvent(s, s.missionTime, "Hold-down clamps released. Liftoff sequence initiated.", "success");
       }
       break;
 
