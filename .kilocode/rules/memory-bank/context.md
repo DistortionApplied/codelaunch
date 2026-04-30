@@ -24,6 +24,7 @@ The project is now a complete coding-based video game inspired by "The Farmer Wa
 - [x] Fixed stage 2 visual to show payload fairing until deployed, maintaining mass/visual consistency
 - [x] Added line highlighting in code editor to show currently executing line during script playback for debugging
 - [x] Optimized performance: increased simulation timestep to 1.0s, reduced playback to 10fps, limited post-script coasting to prevent page unresponsiveness
+- [x] Increased script iteration limit to 1M and post-script coasting to 1000s to handle longer scripts and extended coast phases
 
 ## Architecture
 

@@ -32,7 +32,7 @@ const MAX_SIM_SECONDS = 600; // 10 minutes
 const WAIT_DT = 1.0;         // physics timestep during wait() - increased for responsiveness
 // After the script finishes, keep simulating until apoapsis or failure
 const POST_SCRIPT_DT = 1.0;
-const POST_SCRIPT_MAX = 100; // steps = 100 s extra coasting
+const POST_SCRIPT_MAX = 1000; // steps = 1000 s extra coasting
 
 export function runScript(code: string, gameState: GameState): RunResult {
   const output: string[] = [];

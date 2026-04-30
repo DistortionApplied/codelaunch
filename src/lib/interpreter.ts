@@ -11,7 +11,7 @@ import type {
   IndexNode, ExpressionStatementNode,
 } from "@/types/game";
 
-const MAX_ITERATIONS = 100_000;
+const MAX_ITERATIONS = 1_000_000;
 const MAX_CALL_DEPTH = 50;
 
 // ─── Control-flow signals ────────────────────────────────────
