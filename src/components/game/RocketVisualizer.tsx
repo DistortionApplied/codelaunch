@@ -52,7 +52,7 @@ export function RocketVisualizer({ state, isRunning }: Props) {
   // Normalise altitude for display (0 = ground, 1 = target orbit)
   const targetAlt = 200_000;
   const altFrac = Math.min(1, state.altitude / targetAlt);
-  const rocketY = 100 - altFrac * 80; // SVG percentage (0 = top, 100 = bottom)
+  const rocketY = 88 - altFrac * 70; // From ground level (88) to orbit (18)
 
   const phaseLabel = PHASE_LABELS[state.phase];
   const phaseColor = PHASE_COLOR[state.phase];
@@ -131,6 +131,16 @@ export function RocketVisualizer({ state, isRunning }: Props) {
           {/* Launch pad */}
           <rect x="46" y="85" width="8" height="5" fill="#374151" />
           <rect x="44" y="89" width="12" height="1.5" fill="#6b7280" />
+
+          {/* Hold-down arms (shown until liftoff) */}
+          {(state.phase === "pre_launch" || state.phase === "idle" || state.phase === "ignition") && (
+            <g>
+              <line x1="47" y1="85" x2="47" y2="88" stroke="#9ca3af" strokeWidth="0.8" />
+              <line x1="53" y1="85" x2="53" y2="88" stroke="#9ca3af" strokeWidth="0.8" />
+              <circle cx="47" cy="84" r="0.5" fill="#9ca3af" />
+              <circle cx="53" cy="84" r="0.5" fill="#9ca3af" />
+            </g>
+          )}
 
           {/* Altitude grid lines */}
           {[25, 50, 75, 100].map(pct => {
