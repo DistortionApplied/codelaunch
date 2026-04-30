@@ -166,8 +166,34 @@ export function RocketVisualizer({ state, isRunning }: Props) {
             );
           })()}
 
+          {/* Current apoapsis line */}
+          {state.apoapsis > 0 && state.apoapsis < 500_000 && (
+            (() => {
+              const y = 88 - (state.apoapsis / targetAlt) * 70;
+              return (
+                <g>
+                  <line x1="0" y1={y} x2="100" y2={y} stroke="#ff6b6b" strokeWidth="0.3" strokeDasharray="2,2" />
+                  <text x="2" y={y - 0.8} fontSize="1.8" fill="#ff6b6b">Apoapsis</text>
+                </g>
+              );
+            })()
+          )}
+
+          {/* Current periapsis line */}
+          {state.periapsis > 0 && state.periapsis < 500_000 && (
+            (() => {
+              const y = 88 - (state.periapsis / targetAlt) * 70;
+              return (
+                <g>
+                  <line x1="0" y1={y} x2="100" y2={y} stroke="#4ecdc4" strokeWidth="0.3" strokeDasharray="2,2" />
+                  <text x="2" y={y - 0.8} fontSize="1.8" fill="#4ecdc4">Periapsis</text>
+                </g>
+              );
+            })()
+          )}
+
           {/* Rocket */}
-          <g transform={`translate(50, ${rocketY})`}>
+          <g transform={`translate(50, ${rocketY}) rotate(${state.pitch})`}>
             {/* Engine flame */}
             {showFlame && (
               <g>
@@ -238,18 +264,7 @@ export function RocketVisualizer({ state, isRunning }: Props) {
               </g>
             )}
 
-            {/* Pitch indicator */}
-            {state.pitch > 0 && (
-              <line
-                x1="0" y1="0"
-                x2={Math.sin(state.pitch * Math.PI / 180) * 8}
-                y2={-Math.cos(state.pitch * Math.PI / 180) * 8}
-                stroke="#f59e0b"
-                strokeWidth="0.4"
-                strokeDasharray="1,0.5"
-                opacity="0.6"
-              />
-            )}
+
           </g>
 
           {/* Orbit achieved ring */}
