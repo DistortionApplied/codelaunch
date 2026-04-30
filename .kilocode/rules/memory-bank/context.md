@@ -26,6 +26,8 @@ The project is now a complete coding-based video game inspired by "The Farmer Wa
 - [x] Optimized performance: increased simulation timestep to 1.0s, reduced playback to 10fps, limited post-script coasting to prevent page unresponsiveness
 - [x] Increased script iteration limit to 1M and post-script coasting to 1000s to handle longer scripts and extended coast phases
 - [x] Fixed fuel mechanics: automatic throttle shutdown and phase transition when fuel depletes, preventing incorrect acceleration display
+- [x] Fixed mission completion logging: mission completions now appear as events in the Mission Log instead of just script output
+- [x] Improved rocket visualizer: enhanced apoapsis/periapsis line visibility with altitude labels, better rocket orientation based on velocity direction
 
 ## Architecture
 

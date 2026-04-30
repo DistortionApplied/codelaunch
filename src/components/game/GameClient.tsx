@@ -97,6 +97,18 @@ export function GameClient() {
         // Check missions against the LATEST gameState (ref avoids stale closure)
         const { newCompletions, resourceReward } = checkMissions(finalState, gameStateRef.current);
         if (newCompletions.length > 0) {
+          // Add mission completion events to the rocket state
+          const completionEvents = newCompletions.map(id => ({
+            time: finalState.missionTime,
+            message: `MISSION COMPLETE: ${MISSIONS.find(m => m.id === id)?.name ?? id}`,
+            type: "success" as const,
+          }));
+
+          setRocketState(prev => ({
+            ...prev,
+            events: [...prev.events, ...completionEvents],
+          }));
+
           setGameState(prev => {
             const newResources = { ...prev.resources };
             for (const [key, val] of Object.entries(resourceReward)) {
@@ -111,14 +123,6 @@ export function GameClient() {
               totalLaunches: prev.totalLaunches + 1,
             };
           });
-
-          // Show notification
-          setOutput(prev => [
-            ...prev,
-            "",
-            "━━━ MISSION COMPLETE ━━━",
-            ...newCompletions.map(id => `  ✓ ${id.replace(/mission_/g, "").replace(/_/g, " ").toUpperCase()}`),
-          ]);
         } else {
           setGameState(prev => ({
             ...prev,

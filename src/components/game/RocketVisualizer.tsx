@@ -54,6 +54,14 @@ export function RocketVisualizer({ state, isRunning }: Props) {
   const altFrac = Math.min(1, state.altitude / targetAlt);
   const rocketY = 88 - altFrac * 70; // From ground level (88) to orbit (18)
 
+  // Calculate rocket orientation based on pitch and velocity
+  let rocketRotation = state.pitch;
+  if (state.velocity > 10 && state.altitude > 1000) {
+    // During flight, orient based on velocity direction for better visual
+    const velocityAngle = Math.atan2(state.hVelocity, state.vVelocity) * (180 / Math.PI);
+    rocketRotation = 90 - velocityAngle; // Convert to pitch angle (0 = vertical)
+  }
+
   const phaseLabel = PHASE_LABELS[state.phase];
   const phaseColor = PHASE_COLOR[state.phase];
 
@@ -177,13 +185,14 @@ export function RocketVisualizer({ state, isRunning }: Props) {
           })()}
 
           {/* Current apoapsis line */}
-          {state.apoapsis > 0 && state.apoapsis < 500_000 && (
+          {state.apoapsis > 0 && state.apoapsis < 500_000 && state.apoapsis !== Infinity && (
             (() => {
-              const y = 88 - (state.apoapsis / targetAlt) * 70;
+              const y = 88 - Math.min(state.apoapsis / targetAlt, 1) * 70;
               return (
                 <g>
-                  <line x1="0" y1={y} x2="100" y2={y} stroke="#ff6b6b" strokeWidth="0.3" strokeDasharray="2,2" />
-                  <text x="2" y={y - 0.8} fontSize="1.8" fill="#ff6b6b">Apoapsis</text>
+                  <line x1="0" y1={y} x2="100" y2={y} stroke="#ff6b6b" strokeWidth="0.4" strokeDasharray="3,3" />
+                  <text x="2" y={y - 0.8} fontSize="2" fill="#ff6b6b" fontWeight="bold">APOAPSIS</text>
+                  <text x="2" y={y + 2.5} fontSize="1.5" fill="#ff6b6b">{fmtAlt(state.apoapsis)}</text>
                 </g>
               );
             })()
@@ -192,18 +201,19 @@ export function RocketVisualizer({ state, isRunning }: Props) {
           {/* Current periapsis line */}
           {state.periapsis > 0 && state.periapsis < 500_000 && (
             (() => {
-              const y = 88 - (state.periapsis / targetAlt) * 70;
+              const y = 88 - Math.min(state.periapsis / targetAlt, 1) * 70;
               return (
                 <g>
-                  <line x1="0" y1={y} x2="100" y2={y} stroke="#4ecdc4" strokeWidth="0.3" strokeDasharray="2,2" />
-                  <text x="2" y={y - 0.8} fontSize="1.8" fill="#4ecdc4">Periapsis</text>
+                  <line x1="0" y1={y} x2="100" y2={y} stroke="#4ecdc4" strokeWidth="0.4" strokeDasharray="3,3" />
+                  <text x="2" y={y - 0.8} fontSize="2" fill="#4ecdc4" fontWeight="bold">PERIAPSIS</text>
+                  <text x="2" y={y + 2.5} fontSize="1.5" fill="#4ecdc4">{fmtAlt(state.periapsis)}</text>
                 </g>
               );
             })()
           )}
 
           {/* Rocket */}
-          <g transform={`translate(50, ${rocketY}) rotate(${state.pitch})`}>
+          <g transform={`translate(50, ${rocketY}) rotate(${rocketRotation})`}>
             {/* Engine flame */}
             {showFlame && (
               <g>
